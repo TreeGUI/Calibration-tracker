@@ -15,6 +15,7 @@ from predictions import (
     OUTCOMES,
     create_prediction,
     remove_prediction,
+    reopen_prediction,
     set_note,
     set_outcome,
 )
@@ -171,6 +172,11 @@ def resolve(prediction, outcome):
     set_outcome(prediction, outcome, utc_now_text())
 
 
+def reopen(prediction):
+    """Button callback: undo a resolve, back to waiting for a result."""
+    reopen_prediction(prediction)
+
+
 def save_edits(prediction):
     """Button callback: save the edited note, and the outcome if it changed."""
     edit_id = prediction["id"]
@@ -236,6 +242,14 @@ def show_edit_section(prediction):
             )
         st.text_input("Note", value=prediction["note"], key="edit_note_" + edit_id)
         st.button("Save", key="save_" + edit_id, on_click=save_edits, args=(prediction,))
+        if prediction["outcome"] is not None:
+            st.button(
+                "Back to pending",
+                key="reopen_" + edit_id,
+                help="Resolved it by mistake? This puts it back in the waiting list.",
+                on_click=reopen,
+                args=(prediction,),
+            )
 
         if st.session_state.get("confirm_delete_id") == edit_id:
             st.warning("Delete this prediction for good?")

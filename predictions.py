@@ -63,6 +63,15 @@ def set_outcome(prediction, outcome, resolved_at):
     prediction["resolved_at"] = resolved_at
 
 
+def reopen_prediction(prediction):
+    """Put a resolved prediction back to pending, e.g. after a mis-click.
+
+    Changes the prediction in place: outcome and resolved_at go back to None.
+    """
+    prediction["outcome"] = None
+    prediction["resolved_at"] = None
+
+
 def set_note(prediction, note):
     """Replace the prediction's note. Changes the prediction in place."""
     prediction["note"] = note.strip()

@@ -1,6 +1,12 @@
 import pytest
 
-from predictions import create_prediction, remove_prediction, set_note, set_outcome
+from predictions import (
+    create_prediction,
+    remove_prediction,
+    reopen_prediction,
+    set_note,
+    set_outcome,
+)
 
 TIME = "2026-12-17T10:00:00+00:00"
 
@@ -64,6 +70,16 @@ def test_set_outcome_rejects_unknown_outcome_and_pending():
         set_outcome(prediction, "maybe", LATER)
     with pytest.raises(ValueError):
         set_outcome(prediction, None, LATER)
+
+
+def test_reopen_prediction_makes_it_pending_again():
+    prediction = create_prediction("a", "answer", "correct", 85, "", TIME)
+    set_outcome(prediction, "correct", LATER)
+    reopen_prediction(prediction)
+    assert prediction["outcome"] is None
+    assert prediction["resolved_at"] is None
+    assert prediction["verdict"] == "correct"
+    assert prediction["confidence"] == 85
 
 
 def test_set_outcome_and_set_note_leave_locked_fields_alone():
