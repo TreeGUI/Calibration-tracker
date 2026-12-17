@@ -8,6 +8,7 @@ from predictions import (
     reopen_prediction,
     set_note,
     set_outcome,
+    sort_newest_resolved_first,
 )
 
 TIME = "2026-12-17T10:00:00+00:00"
@@ -136,3 +137,21 @@ def test_result_of_reverses_outcome_from_result():
             prediction = create_prediction("a", "time", verdict, 70, "", TIME)
             set_outcome(prediction, outcome_from_result(verdict, result), LATER)
             assert result_of(prediction) == result
+
+
+def test_sort_newest_resolved_first_orders_by_resolve_time_not_creation():
+    created_first = create_prediction("A", "time", "correct", 70, "", TIME)
+    created_second = create_prediction("B", "time", "correct", 70, "", TIME)
+    set_outcome(created_second, "correct", "2026-12-18T14:00:00+00:00")
+    set_outcome(created_first, "correct", "2026-12-18T15:00:00+00:00")
+    in_order = sort_newest_resolved_first([created_second, created_first])
+    assert in_order == [created_first, created_second]
+
+
+def test_sort_newest_resolved_first_compares_times_across_zones():
+    # 10:00 in New York (EST) is 15:00 UTC, so it is later than 14:00 UTC.
+    new_york = create_prediction("NY", "time", "correct", 70, "", TIME)
+    utc = create_prediction("UTC", "time", "correct", 70, "", TIME)
+    set_outcome(new_york, "correct", "2026-12-18T10:00:00-05:00")
+    set_outcome(utc, "correct", "2026-12-18T14:00:00+00:00")
+    assert sort_newest_resolved_first([utc, new_york]) == [new_york, utc]

@@ -35,6 +35,7 @@ from predictions import (
     result_of,
     set_note,
     set_outcome,
+    sort_newest_resolved_first,
 )
 
 CATEGORY_LABELS = {
@@ -343,7 +344,11 @@ def show_open_call(prediction):
 
 
 def split_open_and_resolved():
-    """Return (open calls, resolved calls), newest first in each."""
+    """Return (open calls, resolved calls).
+
+    Open calls: newest logged first. Resolved calls: newest resolved
+    first, to match the resolve time each track record row shows.
+    """
     open_calls = []
     resolved_calls = []
     for prediction in reversed(st.session_state["predictions"]):
@@ -351,7 +356,7 @@ def split_open_and_resolved():
             open_calls.append(prediction)
         else:
             resolved_calls.append(prediction)
-    return open_calls, resolved_calls
+    return open_calls, sort_newest_resolved_first(resolved_calls)
 
 
 def show_open_calls(open_calls):

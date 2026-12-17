@@ -8,6 +8,7 @@ outcome, resolved_at and note can change later.
 """
 
 import uuid
+from datetime import datetime
 
 from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
 
@@ -118,3 +119,18 @@ def result_of(prediction):
     if is_hit(prediction):
         return "right"
     return "wrong"
+
+
+def resolved_time(prediction):
+    """Return when the prediction was resolved, as a datetime for sorting."""
+    return datetime.fromisoformat(prediction["resolved_at"])
+
+
+def sort_newest_resolved_first(resolved_predictions):
+    """Return resolved predictions ordered by resolve time, latest first.
+
+    sorted() calls resolved_time on each prediction and orders by what it
+    returns. Comparing datetimes, not text, keeps the order right even if
+    two timestamps are written with different time zones.
+    """
+    return sorted(resolved_predictions, key=resolved_time, reverse=True)
