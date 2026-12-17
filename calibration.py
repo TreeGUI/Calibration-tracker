@@ -81,7 +81,9 @@ def build_calibration_table(predictions):
         if count == 0:
             hit_rate = None
         else:
-            hit_rate = hits / count * 100
+            # Multiply before dividing: 11 / 20 * 100 gives 55.00000000000001,
+            # 11 * 100 / 20 gives exactly 55.0.
+            hit_rate = hits * 100 / count
 
         row = {
             "confidence": level,
@@ -124,6 +126,7 @@ def overconfidence_points(predictions):
 
     if count == 0:
         return None
-    average_confidence = confidence_total / count
-    hit_rate = hits / count * 100
-    return average_confidence - hit_rate
+    # Same as (confidence_total / count) - (hits / count * 100), but the
+    # subtraction is done on whole numbers first and divided only once,
+    # so a perfectly calibrated user gets exactly 0, not -0.000000000000007.
+    return (confidence_total - hits * 100) / count

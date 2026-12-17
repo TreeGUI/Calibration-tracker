@@ -190,3 +190,28 @@ def test_is_hit_rejects_invalid_verdict():
     # Review finding #2: a missing verdict used to count as a wrong guess.
     with pytest.raises(ValueError):
         is_hit(make_prediction(verdict=None, outcome="correct"))
+
+
+def make_resolved_predictions(confidence, total, right):
+    """Return `total` resolved predictions at one level, `right` of them hits."""
+    predictions = []
+    for number in range(total):
+        if number < right:
+            outcome = "correct"
+        else:
+            outcome = "incorrect"
+        predictions.append(make_prediction(confidence=confidence, verdict="correct", outcome=outcome))
+    return predictions
+
+
+def test_perfect_calibration_gives_exactly_zero():
+    # Review finding: float rounding used to return -7.1e-15 here,
+    # which a "+.1f" format shows as "-0.0".
+    predictions = make_resolved_predictions(50, 10, 5) + make_resolved_predictions(60, 10, 6)
+    assert overconfidence_points(predictions) == 0
+
+
+def test_whole_number_hit_rate_has_no_rounding_noise():
+    # 11 out of 20 used to come out as 55.00000000000001
+    row_70 = find_row(build_calibration_table(make_resolved_predictions(70, 20, 11)), 70)
+    assert row_70["hit_rate"] == 55
