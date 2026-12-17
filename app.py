@@ -138,11 +138,12 @@ def show_category_guide(category):
 def show_add_form():
     """Draw the form for a new prediction: stance first, then confidence."""
     st.header("New prediction")
-    category = st.radio(
+    category = st.segmented_control(
         "Category",
         CATEGORIES,
+        default=CATEGORIES[0],
+        required=True,
         format_func=CATEGORY_LABELS.get,
-        horizontal=True,
         key="new_category",
     )
     show_category_guide(category)
@@ -151,20 +152,16 @@ def show_add_form():
         placeholder=SUBJECT_EXAMPLES[category],
         key="new_subject",
     )
-    verdict = st.radio(
+    verdict = st.segmented_control(
         "Is this claim correct?",
         VERDICTS,
         format_func=VERDICT_LABELS.get,
-        index=None,
-        horizontal=True,
         key="new_verdict",
     )
-    st.radio(
+    st.pills(
         "How sure are you?",
         CONFIDENCE_LEVELS,
         format_func=CONFIDENCE_LABELS.get,
-        index=None,
-        horizontal=True,
         disabled=verdict is None,
         help="Pick your stance first. 50% is the lowest: below that, flip your stance.",
         key="new_confidence",
