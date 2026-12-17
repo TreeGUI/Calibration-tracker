@@ -1,6 +1,6 @@
 from display import (
-    COLOR_ACCENT,
     COLOR_UNDER,
+    COLOR_VOID,
     COLOR_WRONG,
     confidence_bar_html,
     format_local_time,
@@ -48,13 +48,15 @@ def test_confidence_bar_fills_to_the_confidence_and_shows_the_label():
     assert "#FAC775" in html
 
 
-def test_profile_score_says_over_under_or_spot_on():
+def test_profile_score_says_over_under_or_even_on_average():
     over = profile_score_html(30)
     assert "+30.0 pts over" in over and COLOR_WRONG in over
     under = profile_score_html(-8)
     assert "-8.0 pts under" in under and COLOR_UNDER in under
-    spot_on = profile_score_html(-0.04)
-    assert "+0.0 pts spot on" in spot_on and COLOR_ACCENT in spot_on
+    # Zero is only an average: it must not claim perfect calibration.
+    even = profile_score_html(-0.04)
+    assert "+0.0 pts even on average" in even and COLOR_VOID in even
+    assert "spot on" not in even
 
 
 def test_result_word_names_and_colors_each_result():

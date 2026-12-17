@@ -76,12 +76,14 @@ def profile_score_html(points):
     """Return HTML for a category's score, e.g. "+30.0 pts over" in red.
 
     Red and "over" when the user is more sure than they should be,
-    blue and "under" when less sure, lime and "spot on" at exactly 0.
+    blue and "under" when less sure, gray and "even on average" at 0.
+    Not "spot on": the score is an average, so being too sure at one
+    confidence level and not sure enough at another can cancel out to 0.
     """
     text = format_points(points)
     if text.startswith("+0.0"):
-        color = COLOR_ACCENT
-        word = "spot on"
+        color = COLOR_VOID
+        word = "even on average"
     elif points > 0:
         color = COLOR_WRONG
         word = "over"
