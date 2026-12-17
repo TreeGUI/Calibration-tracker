@@ -13,6 +13,9 @@ from calibration import CONFIDENCE_LEVELS, VERDICTS
 
 CATEGORIES = ["code", "fact", "time"]
 
+# The values an outcome can be set to. A new prediction starts at None (pending).
+OUTCOMES = ["correct", "incorrect", "void"]
+
 
 def create_prediction(subject, category, verdict, confidence, note, created_at):
     """Return a new pending prediction dict with a fresh random id.
@@ -42,3 +45,29 @@ def create_prediction(subject, category, verdict, confidence, note, created_at):
         "resolved_at": None,
         "note": note.strip(),
     }
+
+
+def set_outcome(prediction, outcome, resolved_at):
+    """Record what really happened, or correct an earlier outcome.
+
+    Changes the prediction in place. resolved_at is updated every time,
+    so it always says when the current outcome was recorded.
+    """
+    if outcome not in OUTCOMES:
+        raise ValueError("unknown outcome: " + str(outcome))
+    prediction["outcome"] = outcome
+    prediction["resolved_at"] = resolved_at
+
+
+def set_note(prediction, note):
+    """Replace the prediction's note. Changes the prediction in place."""
+    prediction["note"] = note.strip()
+
+
+def remove_prediction(predictions, prediction_id):
+    """Return a new list without the prediction that has this id."""
+    kept = []
+    for prediction in predictions:
+        if prediction["id"] != prediction_id:
+            kept.append(prediction)
+    return kept

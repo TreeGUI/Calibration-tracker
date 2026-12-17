@@ -1,6 +1,6 @@
 import pytest
 
-from predictions import create_prediction
+from predictions import create_prediction, remove_prediction, set_note, set_outcome
 
 TIME = "2026-12-17T10:00:00+00:00"
 
@@ -38,3 +38,53 @@ def test_create_prediction_rejects_values_outside_the_allowed_lists():
         create_prediction("a", "code", "correct", 75, "", TIME)
     with pytest.raises(ValueError):
         create_prediction("a", "code", "correct", "85", "", TIME)
+
+
+LATER = "2026-12-18T09:30:00+00:00"
+
+
+def test_set_outcome_records_result_and_time():
+    prediction = create_prediction("a", "fact", "incorrect", 70, "", TIME)
+    set_outcome(prediction, "incorrect", LATER)
+    assert prediction["outcome"] == "incorrect"
+    assert prediction["resolved_at"] == LATER
+
+
+def test_set_outcome_can_correct_an_earlier_outcome():
+    prediction = create_prediction("a", "fact", "incorrect", 70, "", TIME)
+    set_outcome(prediction, "correct", TIME)
+    set_outcome(prediction, "void", LATER)
+    assert prediction["outcome"] == "void"
+    assert prediction["resolved_at"] == LATER
+
+
+def test_set_outcome_rejects_unknown_outcome_and_pending():
+    prediction = create_prediction("a", "fact", "incorrect", 70, "", TIME)
+    with pytest.raises(ValueError):
+        set_outcome(prediction, "maybe", LATER)
+    with pytest.raises(ValueError):
+        set_outcome(prediction, None, LATER)
+
+
+def test_set_outcome_and_set_note_leave_locked_fields_alone():
+    prediction = create_prediction("subject", "time", "correct", 95, "", TIME)
+    set_outcome(prediction, "incorrect", LATER)
+    set_note(prediction, "  took 3 hours  ")
+    assert prediction["note"] == "took 3 hours"
+    assert prediction["subject"] == "subject"
+    assert prediction["category"] == "time"
+    assert prediction["verdict"] == "correct"
+    assert prediction["confidence"] == 95
+    assert prediction["created_at"] == TIME
+
+
+def test_remove_prediction_drops_only_the_matching_id():
+    first = create_prediction("first", "code", "correct", 50, "", TIME)
+    second = create_prediction("second", "code", "correct", 50, "", TIME)
+    remaining = remove_prediction([first, second], first["id"])
+    assert remaining == [second]
+
+
+def test_remove_prediction_with_unknown_id_keeps_everything():
+    first = create_prediction("first", "code", "correct", 50, "", TIME)
+    assert remove_prediction([first], "no-such-id") == [first]
