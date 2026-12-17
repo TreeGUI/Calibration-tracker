@@ -6,7 +6,14 @@ STORED = "2026-12-17T02:05:00+00:00"
 
 def test_format_local_time_converts_to_the_browser_time_zone():
     # Review findings #3 and #4: show the local date, and the time of day.
-    assert format_local_time(STORED, "America/New_York") == "Dec 16, 21:05"
+    assert format_local_time(STORED, "America/New_York") == "Dec 16, 21:05 EST"
+
+
+def test_format_local_time_names_the_zone_when_daylight_saving_ends():
+    # Review finding: 10 minutes apart, but the clock goes back an hour.
+    # Without the zone name, resolving looked earlier than creating.
+    assert format_local_time("2026-11-01T05:55:00+00:00", "America/New_York") == "Nov 01, 01:55 EDT"
+    assert format_local_time("2026-11-01T06:05:00+00:00", "America/New_York") == "Nov 01, 01:05 EST"
 
 
 def test_format_local_time_falls_back_to_labelled_utc():
