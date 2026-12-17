@@ -184,3 +184,9 @@ def test_overconfidence_uses_the_same_predictions_as_the_table():
     assert row_85["hit_rate"] == 100
     # Only the 85% prediction counts in both: 85 - 100 = -15
     assert overconfidence_points(predictions) == pytest.approx(-15)
+
+
+def test_is_hit_rejects_invalid_verdict():
+    # Review finding #2: a missing verdict used to count as a wrong guess.
+    with pytest.raises(ValueError):
+        is_hit(make_prediction(verdict=None, outcome="correct"))

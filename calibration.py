@@ -10,12 +10,20 @@ verdict  is "correct" or "incorrect": what the user believes about the claim.
 outcome  is None while the prediction is pending, then becomes
          "correct" or "incorrect" (what really happened),
          or "void" when the truth can never be known.
+
+Every function here expects a list of valid predictions: confidence is
+one of CONFIDENCE_LEVELS (as an int) and verdict is one of VERDICTS.
+Checking that is the job of the add form and of JSON import, not of
+this module. A prediction with any other confidence is left out of
+every calculation.
 """
 
 CONFIDENCE_LEVELS = [50, 60, 70, 85, 95]
 
 # Fewer predictions than this at one confidence level is too few to trust.
 MIN_PREDICTIONS_PER_LEVEL = 5
+
+VERDICTS = ["correct", "incorrect"]
 
 DEFINITE_OUTCOMES = ["correct", "incorrect"]
 
@@ -32,16 +40,20 @@ def has_definite_outcome(prediction):
 def is_hit(prediction):
     """Return True if the user's verdict matched what really happened.
 
-    Only makes sense once the outcome is definite, so anything else
-    is a bug in the caller and raises ValueError.
+    Only makes sense once the outcome is definite and the verdict is valid,
+    so anything else is a bug in the caller and raises ValueError.
     """
     if not has_definite_outcome(prediction):
         raise ValueError("is_hit needs an outcome of 'correct' or 'incorrect'")
+    if prediction["verdict"] not in VERDICTS:
+        raise ValueError("is_hit needs a verdict of 'correct' or 'incorrect'")
     return prediction["verdict"] == prediction["outcome"]
 
 
 def build_calibration_table(predictions):
     """Return one row per confidence level, from 50 up to 95.
+
+    predictions must be a list: it is looped over once per level.
 
     Each row is a dict:
         confidence   the level, e.g. 85
