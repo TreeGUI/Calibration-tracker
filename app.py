@@ -13,11 +13,11 @@ from calibration import (
     CONFIDENCE_LEVELS,
     MIN_PREDICTIONS_PER_LEVEL,
     VERDICTS,
-    has_definite_outcome,
+    build_calibration_table,
     is_hit,
     overconfidence_points,
 )
-from display import format_local_time
+from display import format_local_time, format_points
 from predictions import (
     CATEGORIES,
     OUTCOMES,
@@ -346,17 +346,20 @@ def show_summary():
     """Draw one row of headline numbers at the top of the page."""
     predictions = st.session_state["predictions"]
     pending_count = 0
-    scored_count = 0
     for prediction in predictions:
         if prediction["outcome"] is None:
             pending_count = pending_count + 1
-        if has_definite_outcome(prediction):
-            scored_count = scored_count + 1
+
+    # Count from the calibration table, so the "enough data" check uses
+    # exactly the predictions the score is calculated from.
+    scored_count = 0
+    for row in build_calibration_table(predictions):
+        scored_count = scored_count + row["count"]
 
     if scored_count < MIN_PREDICTIONS_PER_LEVEL:
         score_text = "—"
     else:
-        score_text = f"{overconfidence_points(predictions):+.1f} pts"
+        score_text = format_points(overconfidence_points(predictions))
 
     total_column, pending_column, resolved_column, score_column = st.columns(4)
     total_column.metric("Predictions", len(predictions))

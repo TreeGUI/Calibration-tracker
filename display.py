@@ -23,3 +23,15 @@ def format_local_time(timestamp_text, timezone_name):
     except (ZoneInfoNotFoundError, ValueError):
         return moment.strftime(SHORT_TIME_FORMAT) + " UTC"
     return moment.astimezone(zone).strftime(SHORT_TIME_FORMAT)
+
+
+def format_points(points):
+    """Turn an overconfidence score into text like "+12.5 pts".
+
+    Rounds to one decimal first, so a tiny negative such as -0.04
+    shows as "+0.0 pts" instead of a confusing "-0.0 pts".
+    """
+    rounded = round(points, 1)
+    if rounded == 0:
+        rounded = 0.0
+    return f"{rounded:+.1f} pts"
