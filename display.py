@@ -86,3 +86,16 @@ def profile_score_html(points):
         '<div style="font-family:monospace;font-size:1.4rem;color:' + color + ';">'
         + text + " " + word + "</div>"
     )
+
+
+RESULT_WORDS = {
+    "right": ("hit", COLOR_RIGHT),
+    "wrong": ("miss", COLOR_WRONG),
+    "void": ("void", COLOR_VOID),
+}
+
+
+def result_word_html(result):
+    """Return HTML for a short colored word: hit (green), miss (red) or void (gray)."""
+    word, color = RESULT_WORDS[result]
+    return '<span style="font-family:monospace;color:' + color + ';">' + word + "</span>"

@@ -14,19 +14,16 @@ from calibration import (
     MIN_PREDICTIONS_PER_LEVEL,
     VERDICTS,
     filter_by_category,
-    is_hit,
     overall_summary,
 )
 from display import (
     COLOR_ACCENT,
     COLOR_ON_ACCENT,
-    COLOR_RIGHT,
-    COLOR_VOID,
-    COLOR_WRONG,
     confidence_bar_html,
     format_local_time,
     format_points,
     profile_score_html,
+    result_word_html,
 )
 from predictions import (
     CATEGORIES,
@@ -304,32 +301,8 @@ def badge(text, color):
     return ":" + color + "-badge[" + text + "]"
 
 
-def bar_color(prediction):
-    """Pick the bar color: lime while waiting, then green / red / gray."""
-    outcome = prediction["outcome"]
-    if outcome is None:
-        return COLOR_ACCENT
-    if outcome == "void":
-        return COLOR_VOID
-    if is_hit(prediction):
-        return COLOR_RIGHT
-    return COLOR_WRONG
-
-
-def outcome_badge(prediction):
-    """Return the badge that sums up the result: waiting, right, wrong or void."""
-    outcome = prediction["outcome"]
-    if outcome is None:
-        return badge(":material/hourglass_empty: Waiting", "gray")
-    if outcome == "void":
-        return badge("Void · not counted", "gray")
-    if is_hit(prediction):
-        return badge(":material/check: You were right", "green")
-    return badge(":material/close: You were wrong", "red")
-
-
-def show_prediction_card(prediction):
-    """Draw one call: the claim, colored labels, confidence bar, times, controls."""
+def show_open_call(prediction):
+    """Draw one open call: the claim, labels, confidence bar, time, buttons."""
     with st.container(border=True):
         # st.text, not st.markdown: user text like a regex full of * and _
         # must show exactly as typed, not be read as formatting.
@@ -338,26 +311,19 @@ def show_prediction_card(prediction):
         st.markdown(
             badge(CATEGORY_LABELS[category], CATEGORY_COLORS[category])
             + " " + badge("You said: " + VERDICT_LABELS[prediction["verdict"]], "gray")
-            + " " + outcome_badge(prediction)
         )
         st.markdown(
             confidence_bar_html(
                 prediction["confidence"],
                 CONFIDENCE_LABELS[prediction["confidence"]],
-                bar_color(prediction),
+                COLOR_ACCENT,
             ),
             unsafe_allow_html=True,
         )
-        times = "Logged " + local_time(prediction["created_at"])
-        if prediction["outcome"] is not None:
-            times = times + " · Resolved " + local_time(prediction["resolved_at"])
-        st.caption(times)
+        st.caption("Logged " + local_time(prediction["created_at"]))
         if prediction["note"] != "":
             st.text("Note: " + prediction["note"])
-        if prediction["outcome"] is None:
-            show_resolve_buttons(prediction)
-        else:
-            show_edit_menu(prediction)
+        show_resolve_buttons(prediction)
 
 
 def split_open_and_resolved():
@@ -378,16 +344,31 @@ def show_open_calls(open_calls):
     if len(open_calls) == 0:
         st.caption("No open calls. Log one, then come back when you know the result.")
     for prediction in open_calls:
-        show_prediction_card(prediction)
+        show_open_call(prediction)
 
 
-def show_resolved_calls(resolved_calls):
-    """Draw the calls that already have a result."""
-    st.header("Resolved (" + str(len(resolved_calls)) + ")")
+def show_track_record(resolved_calls):
+    """Draw resolved calls as compact rows: result, claim, details, menu."""
+    st.subheader("4 · Track record (" + str(len(resolved_calls)) + ")")
     if len(resolved_calls) == 0:
-        st.caption("Nothing resolved yet.")
+        st.caption("Resolved calls show up here.")
     for prediction in resolved_calls:
-        show_prediction_card(prediction)
+        with st.container(border=True):
+            result_column, claim_column, details_column, menu_column = st.columns(
+                [1, 7, 3, 1], vertical_alignment="center"
+            )
+            result_column.markdown(result_word_html(result_of(prediction)), unsafe_allow_html=True)
+            claim_column.text(prediction["subject"])
+            if prediction["note"] != "":
+                claim_column.text("Note: " + prediction["note"])
+            details_column.caption(
+                CATEGORY_LABELS[prediction["category"]]
+                + " · said " + VERDICT_LABELS[prediction["verdict"]]
+                + " · " + str(prediction["confidence"]) + "%"
+                + " · " + local_time(prediction["resolved_at"])
+            )
+            with menu_column:
+                show_edit_menu(prediction)
 
 
 def percent_text(value):
@@ -484,4 +465,4 @@ with compose_column:
 with open_calls_column:
     show_open_calls(open_calls)
 show_profile()
-show_resolved_calls(resolved_calls)
+show_track_record(resolved_calls)

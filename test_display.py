@@ -6,6 +6,7 @@ from display import (
     format_local_time,
     format_points,
     profile_score_html,
+    result_word_html,
 )
 
 # 02:05 UTC on Dec 17 is still the evening of Dec 16 in New York.
@@ -54,3 +55,9 @@ def test_profile_score_says_over_under_or_spot_on():
     assert "-8.0 pts under" in under and COLOR_UNDER in under
     spot_on = profile_score_html(-0.04)
     assert "+0.0 pts spot on" in spot_on and COLOR_ACCENT in spot_on
+
+
+def test_result_word_names_and_colors_each_result():
+    assert ">hit<" in result_word_html("right")
+    assert ">miss<" in result_word_html("wrong")
+    assert ">void<" in result_word_html("void")
