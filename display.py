@@ -3,8 +3,9 @@
 Pure Python: no Streamlit here, so it can be tested on its own.
 """
 
-from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from predictions import parse_stored_time
 
 # Colors for the parts drawn with HTML. They match .streamlit/config.toml.
 COLOR_ACCENT = "#C0DD97"     # lime: waiting bar, main button
@@ -31,7 +32,7 @@ def format_local_time(timestamp_text, timezone_name):
     timezone_name is the browser's time zone, such as "America/New_York".
     If it is missing or unknown, the time stays in UTC and says "UTC".
     """
-    moment = datetime.fromisoformat(timestamp_text)
+    moment = parse_stored_time(timestamp_text)
     if timezone_name is None:
         return moment.strftime(SHORT_TIME_FORMAT)
     try:

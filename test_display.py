@@ -71,3 +71,7 @@ def test_confidence_bar_labels_all_get_the_same_width():
     long_label_bar = confidence_bar_html(95, "Almost certain (95%)", "#C0DD97")
     assert "width:20ch" in short_label_bar
     assert "width:20ch" in long_label_bar
+
+
+def test_format_local_time_reads_a_time_without_zone_as_utc():
+    assert format_local_time("2026-12-17T02:05:00", "America/New_York") == "Dec 16, 21:05 EST"

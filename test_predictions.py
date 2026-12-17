@@ -2,6 +2,7 @@ import pytest
 
 from predictions import (
     create_prediction,
+    parse_stored_time,
     outcome_from_result,
     remove_prediction,
     result_of,
@@ -155,3 +156,17 @@ def test_sort_newest_resolved_first_compares_times_across_zones():
     set_outcome(new_york, "correct", "2026-12-18T10:00:00-05:00")
     set_outcome(utc, "correct", "2026-12-18T14:00:00+00:00")
     assert sort_newest_resolved_first([utc, new_york]) == [new_york, utc]
+
+
+def test_parse_stored_time_reads_a_time_without_zone_as_utc():
+    assert parse_stored_time("2026-12-17T03:00:00") == parse_stored_time("2026-12-17T03:00:00+00:00")
+
+
+def test_sort_newest_resolved_first_handles_a_time_without_zone():
+    # Before the fix this raised TypeError: can't compare offset-naive
+    # and offset-aware datetimes, and the whole page stopped drawing.
+    no_zone = create_prediction("no zone", "time", "correct", 70, "", TIME)
+    with_zone = create_prediction("with zone", "time", "correct", 70, "", TIME)
+    set_outcome(no_zone, "correct", "2026-12-17T03:00:00")
+    set_outcome(with_zone, "correct", "2026-12-17T02:00:00+00:00")
+    assert sort_newest_resolved_first([with_zone, no_zone]) == [no_zone, with_zone]

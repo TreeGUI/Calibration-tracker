@@ -8,7 +8,7 @@ outcome, resolved_at and note can change later.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
 
@@ -121,9 +121,22 @@ def result_of(prediction):
     return "wrong"
 
 
+def parse_stored_time(timestamp_text):
+    """Turn a stored timestamp into a datetime that always has a time zone.
+
+    The app always stores UTC with "+00:00", but a timestamp typed by hand
+    may have no zone at all. Python cannot compare a time with a zone to
+    one without, so a time with no zone is read as UTC, like all the rest.
+    """
+    moment = datetime.fromisoformat(timestamp_text)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment
+
+
 def resolved_time(prediction):
     """Return when the prediction was resolved, as a datetime for sorting."""
-    return datetime.fromisoformat(prediction["resolved_at"])
+    return parse_stored_time(prediction["resolved_at"])
 
 
 def sort_newest_resolved_first(resolved_predictions):
