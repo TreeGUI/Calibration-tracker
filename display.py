@@ -12,6 +12,7 @@ COLOR_ON_ACCENT = "#173404"  # dark green text on lime
 COLOR_RIGHT = "#97C459"
 COLOR_WRONG = "#F09595"
 COLOR_VOID = "#878787"
+COLOR_UNDER = "#85B7EB"      # underconfident score
 COLOR_TRACK = "#2C2C2C"      # empty part of a bar
 
 # %Z adds the zone name (EST, EDT, UTC), so the hour repeated when
@@ -62,4 +63,26 @@ def confidence_bar_html(confidence, label, color):
         + "</div>"
         + '<span style="font-family:monospace;font-size:0.8rem;color:' + color + ';">' + label + "</span>"
         + "</div>"
+    )
+
+
+def profile_score_html(points):
+    """Return HTML for a category's score, e.g. "+30.0 pts over" in red.
+
+    Red and "over" when the user is more sure than they should be,
+    blue and "under" when less sure, lime and "spot on" at exactly 0.
+    """
+    text = format_points(points)
+    if text.startswith("+0.0"):
+        color = COLOR_ACCENT
+        word = "spot on"
+    elif points > 0:
+        color = COLOR_WRONG
+        word = "over"
+    else:
+        color = COLOR_UNDER
+        word = "under"
+    return (
+        '<div style="font-family:monospace;font-size:1.4rem;color:' + color + ';">'
+        + text + " " + word + "</div>"
     )

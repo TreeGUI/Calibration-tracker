@@ -13,6 +13,7 @@ from calibration import (
     CONFIDENCE_LEVELS,
     MIN_PREDICTIONS_PER_LEVEL,
     VERDICTS,
+    filter_by_category,
     is_hit,
     overall_summary,
 )
@@ -25,6 +26,7 @@ from display import (
     confidence_bar_html,
     format_local_time,
     format_points,
+    profile_score_html,
 )
 from predictions import (
     CATEGORIES,
@@ -425,6 +427,26 @@ def show_header():
     )
 
 
+def show_profile():
+    """Draw one card per category: how sure the user was versus how right."""
+    st.subheader("3 · Your judgment profile")
+    columns = st.columns(len(CATEGORIES))
+    for number in range(len(CATEGORIES)):
+        category = CATEGORIES[number]
+        summary = overall_summary(filter_by_category(st.session_state["predictions"], category))
+        with columns[number].container(border=True):
+            st.markdown(badge(CATEGORY_LABELS[category], CATEGORY_COLORS[category]))
+            st.caption(CATEGORY_GUIDES[category]["question"])
+            if summary["count"] < MIN_PREDICTIONS_PER_LEVEL:
+                st.write("Not enough calls yet (" + str(summary["count"]) + "/" + str(MIN_PREDICTIONS_PER_LEVEL) + ")")
+            else:
+                st.caption(
+                    "said " + percent_text(summary["average_confidence"])
+                    + " · right " + percent_text(summary["hit_rate"])
+                )
+                st.markdown(profile_score_html(summary["overconfidence"]), unsafe_allow_html=True)
+
+
 def show_sidebar():
     """Draw the sidebar with the delete-everything control."""
     with st.sidebar:
@@ -461,4 +483,5 @@ with compose_column:
     show_add_form()
 with open_calls_column:
     show_open_calls(open_calls)
+show_profile()
 show_resolved_calls(resolved_calls)

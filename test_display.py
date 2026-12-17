@@ -1,4 +1,12 @@
-from display import confidence_bar_html, format_local_time, format_points
+from display import (
+    COLOR_ACCENT,
+    COLOR_UNDER,
+    COLOR_WRONG,
+    confidence_bar_html,
+    format_local_time,
+    format_points,
+    profile_score_html,
+)
 
 # 02:05 UTC on Dec 17 is still the evening of Dec 16 in New York.
 STORED = "2026-12-17T02:05:00+00:00"
@@ -37,3 +45,12 @@ def test_confidence_bar_fills_to_the_confidence_and_shows_the_label():
     assert "width:85%" in html
     assert "Very likely (85%)" in html
     assert "#FAC775" in html
+
+
+def test_profile_score_says_over_under_or_spot_on():
+    over = profile_score_html(30)
+    assert "+30.0 pts over" in over and COLOR_WRONG in over
+    under = profile_score_html(-8)
+    assert "-8.0 pts under" in under and COLOR_UNDER in under
+    spot_on = profile_score_html(-0.04)
+    assert "+0.0 pts spot on" in spot_on and COLOR_ACCENT in spot_on
