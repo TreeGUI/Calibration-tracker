@@ -89,3 +89,29 @@ def filter_by_category(predictions, category):
         if prediction["category"] == category:
             matching.append(prediction)
     return matching
+
+
+def overconfidence_points(predictions):
+    """Return average confidence minus actual hit rate, in percentage points.
+
+    Positive: the user is overconfident (says 85%, is right 70% -> +15).
+    Negative: the user is underconfident.
+    Zero:     perfectly calibrated on average.
+    Returns None when no prediction has a definite outcome yet.
+    """
+    count = 0
+    hits = 0
+    confidence_total = 0
+    for prediction in predictions:
+        if not has_definite_outcome(prediction):
+            continue
+        count = count + 1
+        confidence_total = confidence_total + prediction["confidence"]
+        if is_hit(prediction):
+            hits = hits + 1
+
+    if count == 0:
+        return None
+    average_confidence = confidence_total / count
+    hit_rate = hits / count * 100
+    return average_confidence - hit_rate

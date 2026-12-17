@@ -5,6 +5,7 @@ from calibration import (
     filter_by_category,
     has_definite_outcome,
     is_hit,
+    overconfidence_points,
 )
 
 
@@ -133,3 +134,39 @@ def test_filter_by_category_keeps_only_matching():
 
 def test_filter_by_category_returns_empty_list_when_nothing_matches():
     assert filter_by_category([make_prediction(category="code")], "time") == []
+
+
+def test_overconfidence_is_none_without_definite_outcomes():
+    assert overconfidence_points([]) is None
+    pending_and_void = [make_prediction(outcome=None), make_prediction(outcome="void")]
+    assert overconfidence_points(pending_and_void) is None
+
+
+def test_overconfidence_positive_when_right_less_often_than_claimed():
+    # Average confidence 85, right 2 out of 4 times = 50% -> +35
+    predictions = [
+        make_prediction(confidence=85, verdict="correct", outcome="correct"),
+        make_prediction(confidence=85, verdict="correct", outcome="correct"),
+        make_prediction(confidence=85, verdict="correct", outcome="incorrect"),
+        make_prediction(confidence=85, verdict="correct", outcome="incorrect"),
+    ]
+    assert overconfidence_points(predictions) == pytest.approx(35)
+
+
+def test_overconfidence_negative_when_underconfident():
+    # Average confidence (50 + 70) / 2 = 60, right 2 out of 2 = 100% -> -40
+    predictions = [
+        make_prediction(confidence=50, verdict="correct", outcome="correct"),
+        make_prediction(confidence=70, verdict="incorrect", outcome="incorrect"),
+    ]
+    assert overconfidence_points(predictions) == pytest.approx(-40)
+
+
+def test_overconfidence_ignores_pending_and_void():
+    predictions = [
+        make_prediction(confidence=95, outcome=None),
+        make_prediction(confidence=95, outcome="void"),
+        make_prediction(confidence=60, verdict="correct", outcome="correct"),
+    ]
+    # Only the 60% prediction counts, and it was right -> 60 - 100 = -40
+    assert overconfidence_points(predictions) == pytest.approx(-40)
