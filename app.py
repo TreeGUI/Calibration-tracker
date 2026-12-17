@@ -10,7 +10,14 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
-from predictions import CATEGORIES, OUTCOMES, create_prediction, set_note, set_outcome
+from predictions import (
+    CATEGORIES,
+    OUTCOMES,
+    create_prediction,
+    remove_prediction,
+    set_note,
+    set_outcome,
+)
 
 CATEGORY_LABELS = {
     "code": "Code correctness",
@@ -140,6 +147,28 @@ def save_edits(prediction):
     set_note(prediction, st.session_state["edit_note_" + edit_id])
 
 
+def ask_to_delete(prediction_id):
+    """Button callback: first click on Delete only asks for confirmation."""
+    st.session_state["confirm_delete_id"] = prediction_id
+
+
+def cancel_delete():
+    """Button callback: forget the pending delete question."""
+    st.session_state["confirm_delete_id"] = None
+
+
+def delete_prediction(prediction_id):
+    """Button callback: really remove the prediction."""
+    st.session_state["predictions"] = remove_prediction(st.session_state["predictions"], prediction_id)
+    st.session_state["confirm_delete_id"] = None
+
+
+def delete_all_predictions():
+    """Button callback: remove every prediction and untick the safety box."""
+    st.session_state["predictions"] = []
+    st.session_state["confirm_delete_all"] = False
+
+
 def show_resolve_buttons(prediction):
     """Draw one button per possible outcome for a pending prediction."""
     st.write("What really happened? The claim was:")
@@ -173,6 +202,14 @@ def show_edit_section(prediction):
             )
         st.text_input("Note", value=prediction["note"], key="edit_note_" + edit_id)
         st.button("Save", key="save_" + edit_id, on_click=save_edits, args=(prediction,))
+
+        if st.session_state.get("confirm_delete_id") == edit_id:
+            st.warning("Delete this prediction for good?")
+            left, right = st.columns(2)
+            left.button("Yes, delete", key="delete_yes_" + edit_id, on_click=delete_prediction, args=(edit_id,))
+            right.button("Cancel", key="delete_no_" + edit_id, on_click=cancel_delete)
+        else:
+            st.button("Delete", key="delete_" + edit_id, on_click=ask_to_delete, args=(edit_id,))
 
 
 def show_prediction_card(prediction):
@@ -227,10 +264,23 @@ def show_prediction_lists():
         show_prediction_card(prediction)
 
 
+def show_sidebar():
+    """Draw the sidebar with the delete-everything control."""
+    with st.sidebar:
+        st.header("Start over")
+        st.checkbox("I want to delete every prediction", key="confirm_delete_all")
+        st.button(
+            "Delete all predictions",
+            disabled=not st.session_state["confirm_delete_all"],
+            on_click=delete_all_predictions,
+        )
+
+
 if "predictions" not in st.session_state:
     st.session_state["predictions"] = []
 
 st.title("Calibration Tracker")
 st.caption("When you say you're 85% sure about an AI's output, are you right 85% of the time?")
+show_sidebar()
 show_add_form()
 show_prediction_lists()
