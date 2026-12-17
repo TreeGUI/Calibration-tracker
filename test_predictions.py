@@ -118,6 +118,12 @@ def test_outcome_from_result_wrong_flips_the_verdict():
     assert outcome_from_result("incorrect", "wrong") == "correct"
 
 
+def test_outcome_from_result_rejects_a_broken_verdict():
+    for broken_verdict in [None, "maybe"]:
+        with pytest.raises(ValueError):
+            outcome_from_result(broken_verdict, "wrong")
+
+
 def test_outcome_from_result_void_and_unknown():
     assert outcome_from_result("correct", "void") == "void"
     with pytest.raises(ValueError):

@@ -95,7 +95,11 @@ def outcome_from_result(verdict, result):
 
     Right means the claim turned out the way the user said (outcome =
     verdict); wrong means the opposite. Void stays void.
+    A broken verdict raises ValueError instead of becoming a real-looking
+    outcome.
     """
+    if verdict not in VERDICTS:
+        raise ValueError("unknown verdict: " + str(verdict))
     if result == "void":
         return "void"
     if result == "right":
