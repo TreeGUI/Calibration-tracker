@@ -105,7 +105,6 @@ def add_prediction_from_form():
         utc_now_text(),
     )
     st.session_state["predictions"].append(prediction)
-    st.session_state["add_error"] = ""
     st.session_state["new_subject"] = ""
     st.session_state["new_verdict"] = None
     st.session_state["new_confidence"] = None
@@ -159,8 +158,11 @@ def show_add_form():
     )
     st.text_input("Note (optional)", key="new_note")
     st.button("Add prediction", type="primary", on_click=add_prediction_from_form)
-    if st.session_state.get("add_error"):
-        st.error(st.session_state["add_error"])
+    # pop reads the message and removes it, so it shows once, right after
+    # the click, and is gone as soon as the user changes anything.
+    error_message = st.session_state.pop("add_error", "")
+    if error_message != "":
+        st.error(error_message)
 
 
 def local_time(timestamp_text):
