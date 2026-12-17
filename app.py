@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
-from calibration import CONFIDENCE_LEVELS, VERDICTS
+from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
 from predictions import CATEGORIES, create_prediction
 
 CATEGORY_LABELS = {
@@ -35,6 +35,12 @@ CONFIDENCE_LABELS = {
     70: "Probably (70%)",
     85: "Very likely (85%)",
     95: "Almost certain (95%)",
+}
+
+OUTCOME_LABELS = {
+    "correct": "Correct",
+    "incorrect": "Incorrect",
+    "void": "Void (can't tell)",
 }
 
 
@@ -114,10 +120,64 @@ def show_add_form():
         st.error(st.session_state["add_error"])
 
 
+def date_only(timestamp_text):
+    """Turn 2026-12-17T10:00:00+00:00 into 2026-12-17."""
+    return timestamp_text[:10]
+
+
+def show_prediction_card(prediction):
+    """Draw one prediction: the locked fields, then its outcome if it has one."""
+    with st.container(border=True):
+        # st.text, not st.markdown: user text like a regex full of * and _
+        # must show exactly as typed, not be read as formatting.
+        st.text(prediction["subject"])
+        st.caption(
+            CATEGORY_LABELS[prediction["category"]]
+            + " · You said: " + VERDICT_LABELS[prediction["verdict"]]
+            + " · " + CONFIDENCE_LABELS[prediction["confidence"]]
+            + " · Added " + date_only(prediction["created_at"])
+        )
+        outcome = prediction["outcome"]
+        if outcome == "void":
+            st.write("Outcome: " + OUTCOME_LABELS["void"] + " — not counted")
+        elif outcome is not None:
+            if is_hit(prediction):
+                result = "you were right"
+            else:
+                result = "you were wrong"
+            st.write("Outcome: " + OUTCOME_LABELS[outcome] + " — " + result
+                     + " (resolved " + date_only(prediction["resolved_at"]) + ")")
+        if prediction["note"] != "":
+            st.text("Note: " + prediction["note"])
+
+
+def show_prediction_lists():
+    """Draw pending predictions, then resolved ones, newest first in each."""
+    pending = []
+    resolved = []
+    for prediction in reversed(st.session_state["predictions"]):
+        if prediction["outcome"] is None:
+            pending.append(prediction)
+        else:
+            resolved.append(prediction)
+
+    st.header("Waiting for a result (" + str(len(pending)) + ")")
+    if len(pending) == 0:
+        st.write("Nothing pending.")
+    for prediction in pending:
+        show_prediction_card(prediction)
+
+    st.header("Resolved (" + str(len(resolved)) + ")")
+    if len(resolved) == 0:
+        st.write("Nothing resolved yet.")
+    for prediction in resolved:
+        show_prediction_card(prediction)
+
+
 if "predictions" not in st.session_state:
     st.session_state["predictions"] = []
 
 st.title("Calibration Tracker")
 st.caption("When you say you're 85% sure about an AI's output, are you right 85% of the time?")
 show_add_form()
-st.write("Predictions so far:", len(st.session_state["predictions"]))
+show_prediction_lists()
