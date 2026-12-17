@@ -34,6 +34,12 @@ CATEGORY_LABELS = {
     "answer": "Answer",
 }
 
+CATEGORY_COLORS = {
+    "time": "blue",
+    "prompt": "violet",
+    "answer": "orange",
+}
+
 SUBJECT_EXAMPLES = {
     "time": "e.g. I'll finish the login page within 2 hours using AI",
     "prompt": "e.g. This prompt gets a working login form with no follow-up",
@@ -270,28 +276,42 @@ def show_edit_section(prediction):
             st.button("Delete", key="delete_" + edit_id, on_click=ask_to_delete, args=(edit_id,))
 
 
+def badge(text, color):
+    """Return Streamlit Markdown for a small colored label, e.g. :blue-badge[Time]."""
+    return ":" + color + "-badge[" + text + "]"
+
+
+def outcome_badge(prediction):
+    """Return the badge that sums up the result: waiting, right, wrong or void."""
+    outcome = prediction["outcome"]
+    if outcome is None:
+        return badge(":material/hourglass_empty: Waiting", "yellow")
+    if outcome == "void":
+        return badge("Void · not counted", "gray")
+    if is_hit(prediction):
+        return badge(":material/check: You were right", "green")
+    return badge(":material/close: You were wrong", "red")
+
+
 def show_prediction_card(prediction):
-    """Draw one prediction: the locked fields, then its outcome if it has one."""
+    """Draw one prediction: the claim, colored labels, times, then controls."""
     with st.container(border=True):
         # st.text, not st.markdown: user text like a regex full of * and _
         # must show exactly as typed, not be read as formatting.
         st.text(prediction["subject"])
-        st.caption(
-            CATEGORY_LABELS[prediction["category"]]
-            + " · You said: " + VERDICT_LABELS[prediction["verdict"]]
-            + " · " + CONFIDENCE_LABELS[prediction["confidence"]]
-            + " · Added " + local_time(prediction["created_at"])
+        category = prediction["category"]
+        st.markdown(
+            badge(CATEGORY_LABELS[category], CATEGORY_COLORS[category])
+            + " " + badge("You said: " + VERDICT_LABELS[prediction["verdict"]], "gray")
+            + " " + badge(CONFIDENCE_LABELS[prediction["confidence"]], "gray")
+            + " " + outcome_badge(prediction)
         )
+        times = "Added " + local_time(prediction["created_at"])
         outcome = prediction["outcome"]
-        if outcome == "void":
-            st.write("Outcome: " + OUTCOME_LABELS["void"] + " — not counted")
-        elif outcome is not None:
-            if is_hit(prediction):
-                result = "you were right"
-            else:
-                result = "you were wrong"
-            st.write("Outcome: " + OUTCOME_LABELS[outcome] + " — " + result
-                     + " (resolved " + local_time(prediction["resolved_at"]) + ")")
+        if outcome is not None:
+            times = times + " · Resolved " + local_time(prediction["resolved_at"])
+            times = times + " as " + OUTCOME_LABELS[outcome]
+        st.caption(times)
         if prediction["note"] != "":
             st.text("Note: " + prediction["note"])
         if outcome is None:
