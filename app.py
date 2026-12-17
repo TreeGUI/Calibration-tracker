@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
+from display import format_local_time
 from predictions import (
     CATEGORIES,
     OUTCOMES,
@@ -162,9 +163,9 @@ def show_add_form():
         st.error(st.session_state["add_error"])
 
 
-def date_only(timestamp_text):
-    """Turn 2026-12-17T10:00:00+00:00 into 2026-12-17."""
-    return timestamp_text[:10]
+def local_time(timestamp_text):
+    """Show a stored UTC timestamp in the viewer's own time zone."""
+    return format_local_time(timestamp_text, st.context.timezone)
 
 
 def resolve(prediction, outcome):
@@ -270,7 +271,7 @@ def show_prediction_card(prediction):
             CATEGORY_LABELS[prediction["category"]]
             + " · You said: " + VERDICT_LABELS[prediction["verdict"]]
             + " · " + CONFIDENCE_LABELS[prediction["confidence"]]
-            + " · Added " + date_only(prediction["created_at"])
+            + " · Added " + local_time(prediction["created_at"])
         )
         outcome = prediction["outcome"]
         if outcome == "void":
@@ -281,7 +282,7 @@ def show_prediction_card(prediction):
             else:
                 result = "you were wrong"
             st.write("Outcome: " + OUTCOME_LABELS[outcome] + " — " + result
-                     + " (resolved " + date_only(prediction["resolved_at"]) + ")")
+                     + " (resolved " + local_time(prediction["resolved_at"]) + ")")
         if prediction["note"] != "":
             st.text("Note: " + prediction["note"])
         if outcome is None:
