@@ -31,6 +31,28 @@ SUBJECT_EXAMPLES = {
     "answer": "e.g. Claude's regex accepts every valid email address",
 }
 
+# Shown under the category choice so a new user knows what each one is for.
+CATEGORY_GUIDES = {
+    "time": {
+        "question": "Will I finish in time?",
+        "when": "Log it before you start a task.",
+        "check": "Write it as a yes/no deadline, then check the clock.",
+        "trains": "Realistic plans (AI speeds up typing, not debugging).",
+    },
+    "prompt": {
+        "question": "Will it work on the first try?",
+        "when": "Log it before you send a prompt.",
+        "check": "Correct means usable with no follow-up prompt and no manual fixes.",
+        "trains": "Clear prompts and tasks cut small enough.",
+    },
+    "answer": {
+        "question": "Is the AI right?",
+        "when": "Log it after the AI answers, before you use the answer.",
+        "check": "Run it, test it or look it up.",
+        "trains": "Knowing when to trust an answer and when to double-check.",
+    },
+}
+
 VERDICT_LABELS = {
     "correct": "Correct",
     "incorrect": "Incorrect",
@@ -88,6 +110,17 @@ def add_prediction_from_form():
     st.session_state["new_note"] = ""
 
 
+def show_category_guide(category):
+    """Explain the chosen category: what it asks, when to log it, how to check it."""
+    guide = CATEGORY_GUIDES[category]
+    st.info(
+        "**" + guide["question"] + "**  \n"
+        + guide["when"] + "  \n"
+        + guide["check"] + "  \n"
+        + "Trains: " + guide["trains"]
+    )
+
+
 def show_add_form():
     """Draw the form for a new prediction: stance first, then confidence."""
     st.header("New prediction")
@@ -98,6 +131,7 @@ def show_add_form():
         horizontal=True,
         key="new_category",
     )
+    show_category_guide(category)
     st.text_area(
         "The claim you are judging",
         placeholder=SUBJECT_EXAMPLES[category],
