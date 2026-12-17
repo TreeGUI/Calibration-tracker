@@ -441,16 +441,25 @@ def show_sidebar():
 
 
 def add_custom_styles():
-    """Fix one thing the theme file cannot set: text color on the lime button.
+    """Fix two things the theme file cannot set, with one CSS rule each.
 
-    Streamlit draws white text on the primary button, which is hard to
-    read on lime, so this one CSS rule makes it dark green instead.
+    1. Streamlit draws white text on the primary button, which is hard
+       to read on lime, so the text is made dark green instead.
+    2. A row of chips scrolls sideways when it is too long, which hid
+       "Almost certain (95%)" in a half-width column; wrap it instead.
     """
     st.markdown(
-        '<style>[data-testid="stBaseButton-primary"] p { color: ' + COLOR_ON_ACCENT + "; }</style>",
+        "<style>"
+        + '[data-testid="stBaseButton-primary"] p { color: ' + COLOR_ON_ACCENT + "; }"
+        + '[data-testid="stButtonGroup"] > div { flex-wrap: wrap; }'
+        + "</style>",
         unsafe_allow_html=True,
     )
 
+
+# Wide layout: the two columns and the scoreboard need the room.
+# The sidebar only holds "Start over", which is rarely used, so it starts closed.
+st.set_page_config(page_title="Calibration Tracker", layout="wide", initial_sidebar_state="collapsed")
 
 if "predictions" not in st.session_state:
     st.session_state["predictions"] = []
