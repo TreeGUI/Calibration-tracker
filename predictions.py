@@ -9,7 +9,7 @@ outcome, resolved_at and note can change later.
 
 import uuid
 
-from calibration import CONFIDENCE_LEVELS, VERDICTS
+from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
 
 # The three moments in a coding task where a person using AI makes a judgment:
 # time   - before starting: will I finish in time?
@@ -19,6 +19,10 @@ CATEGORIES = ["time", "prompt", "answer"]
 
 # The values an outcome can be set to. A new prediction starts at None (pending).
 OUTCOMES = ["correct", "incorrect", "void"]
+
+# What the user clicks when resolving: "was I right?" The stored outcome
+# is still what the claim turned out to be; these two functions convert.
+RESULTS = ["right", "wrong", "void"]
 
 
 def create_prediction(subject, category, verdict, confidence, note, created_at):
@@ -84,3 +88,29 @@ def remove_prediction(predictions, prediction_id):
         if prediction["id"] != prediction_id:
             kept.append(prediction)
     return kept
+
+
+def outcome_from_result(verdict, result):
+    """Turn the user's answer to "was I right?" into the stored outcome.
+
+    Right means the claim turned out the way the user said (outcome =
+    verdict); wrong means the opposite. Void stays void.
+    """
+    if result == "void":
+        return "void"
+    if result == "right":
+        return verdict
+    if result == "wrong":
+        if verdict == "correct":
+            return "incorrect"
+        return "correct"
+    raise ValueError("unknown result: " + str(result))
+
+
+def result_of(prediction):
+    """Return "right", "wrong" or "void" for a resolved prediction."""
+    if prediction["outcome"] == "void":
+        return "void"
+    if is_hit(prediction):
+        return "right"
+    return "wrong"

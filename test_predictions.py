@@ -2,7 +2,9 @@ import pytest
 
 from predictions import (
     create_prediction,
+    outcome_from_result,
     remove_prediction,
+    result_of,
     reopen_prediction,
     set_note,
     set_outcome,
@@ -104,3 +106,27 @@ def test_remove_prediction_drops_only_the_matching_id():
 def test_remove_prediction_with_unknown_id_keeps_everything():
     first = create_prediction("first", "answer", "correct", 50, "", TIME)
     assert remove_prediction([first], "no-such-id") == [first]
+
+
+def test_outcome_from_result_right_keeps_the_verdict():
+    assert outcome_from_result("correct", "right") == "correct"
+    assert outcome_from_result("incorrect", "right") == "incorrect"
+
+
+def test_outcome_from_result_wrong_flips_the_verdict():
+    assert outcome_from_result("correct", "wrong") == "incorrect"
+    assert outcome_from_result("incorrect", "wrong") == "correct"
+
+
+def test_outcome_from_result_void_and_unknown():
+    assert outcome_from_result("correct", "void") == "void"
+    with pytest.raises(ValueError):
+        outcome_from_result("correct", "maybe")
+
+
+def test_result_of_reverses_outcome_from_result():
+    for verdict in ["correct", "incorrect"]:
+        for result in ["right", "wrong", "void"]:
+            prediction = create_prediction("a", "time", verdict, 70, "", TIME)
+            set_outcome(prediction, outcome_from_result(verdict, result), LATER)
+            assert result_of(prediction) == result
