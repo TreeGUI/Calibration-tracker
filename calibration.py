@@ -80,3 +80,12 @@ def build_calibration_table(predictions):
         }
         table.append(row)
     return table
+
+
+def filter_by_category(predictions, category):
+    """Return only the predictions whose category matches, e.g. "code"."""
+    matching = []
+    for prediction in predictions:
+        if prediction["category"] == category:
+            matching.append(prediction)
+    return matching

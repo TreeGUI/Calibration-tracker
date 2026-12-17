@@ -1,6 +1,11 @@
 import pytest
 
-from calibration import build_calibration_table, has_definite_outcome, is_hit
+from calibration import (
+    build_calibration_table,
+    filter_by_category,
+    has_definite_outcome,
+    is_hit,
+)
 
 
 def make_prediction(confidence=70, verdict="correct", outcome=None, category="code"):
@@ -116,3 +121,15 @@ def test_enough_data_starts_at_five_predictions():
 
     five = four + [make_prediction(confidence=50, outcome="incorrect")]
     assert find_row(build_calibration_table(five), 50)["enough_data"] is True
+
+
+def test_filter_by_category_keeps_only_matching():
+    code_one = make_prediction(category="code")
+    fact_one = make_prediction(category="fact")
+    code_two = make_prediction(category="code")
+    result = filter_by_category([code_one, fact_one, code_two], "code")
+    assert result == [code_one, code_two]
+
+
+def test_filter_by_category_returns_empty_list_when_nothing_matches():
+    assert filter_by_category([make_prediction(category="code")], "time") == []
