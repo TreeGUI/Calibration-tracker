@@ -9,7 +9,14 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
-from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
+from calibration import (
+    CONFIDENCE_LEVELS,
+    MIN_PREDICTIONS_PER_LEVEL,
+    VERDICTS,
+    has_definite_outcome,
+    is_hit,
+    overconfidence_points,
+)
 from display import format_local_time
 from predictions import (
     CATEGORIES,
@@ -315,6 +322,35 @@ def show_prediction_lists():
         show_prediction_card(prediction)
 
 
+def show_summary():
+    """Draw one row of headline numbers at the top of the page."""
+    predictions = st.session_state["predictions"]
+    pending_count = 0
+    scored_count = 0
+    for prediction in predictions:
+        if prediction["outcome"] is None:
+            pending_count = pending_count + 1
+        if has_definite_outcome(prediction):
+            scored_count = scored_count + 1
+
+    if scored_count < MIN_PREDICTIONS_PER_LEVEL:
+        score_text = "—"
+    else:
+        score_text = f"{overconfidence_points(predictions):+.1f} pts"
+
+    total_column, pending_column, resolved_column, score_column = st.columns(4)
+    total_column.metric("Predictions", len(predictions))
+    pending_column.metric("Waiting", pending_count)
+    resolved_column.metric("Resolved", len(predictions) - pending_count)
+    score_column.metric(
+        "Overconfidence",
+        score_text,
+        help="Average confidence minus how often you were right. "
+        + "Above 0: you are more sure than you should be. "
+        + "Shows after " + str(MIN_PREDICTIONS_PER_LEVEL) + " predictions resolved as correct or incorrect.",
+    )
+
+
 def show_sidebar():
     """Draw the sidebar with the delete-everything control."""
     with st.sidebar:
@@ -333,5 +369,6 @@ if "predictions" not in st.session_state:
 st.title("Calibration Tracker")
 st.caption("When you say you're 85% sure about an AI's output, are you right 85% of the time?")
 show_sidebar()
+show_summary()
 show_add_form()
 show_prediction_lists()
