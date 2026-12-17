@@ -12,6 +12,11 @@ outcome  is None while the prediction is pending, then becomes
          or "void" when the truth can never be known.
 """
 
+CONFIDENCE_LEVELS = [50, 60, 70, 85, 95]
+
+# Fewer predictions than this at one confidence level is too few to trust.
+MIN_PREDICTIONS_PER_LEVEL = 5
+
 DEFINITE_OUTCOMES = ["correct", "incorrect"]
 
 
@@ -33,3 +38,45 @@ def is_hit(prediction):
     if not has_definite_outcome(prediction):
         raise ValueError("is_hit needs an outcome of 'correct' or 'incorrect'")
     return prediction["verdict"] == prediction["outcome"]
+
+
+def build_calibration_table(predictions):
+    """Return one row per confidence level, from 50 up to 95.
+
+    Each row is a dict:
+        confidence   the level, e.g. 85
+        count        how many predictions at this level have a definite outcome
+        hits         how many of those the user got right
+        hit_rate     hits / count as a percentage (0-100), or None if count is 0
+        enough_data  True if count reaches MIN_PREDICTIONS_PER_LEVEL
+
+    Pending and void predictions are skipped.
+    Perfect calibration means hit_rate equals confidence on every row.
+    """
+    table = []
+    for level in CONFIDENCE_LEVELS:
+        count = 0
+        hits = 0
+        for prediction in predictions:
+            if prediction["confidence"] != level:
+                continue
+            if not has_definite_outcome(prediction):
+                continue
+            count = count + 1
+            if is_hit(prediction):
+                hits = hits + 1
+
+        if count == 0:
+            hit_rate = None
+        else:
+            hit_rate = hits / count * 100
+
+        row = {
+            "confidence": level,
+            "count": count,
+            "hits": hits,
+            "hit_rate": hit_rate,
+            "enough_data": count >= MIN_PREDICTIONS_PER_LEVEL,
+        }
+        table.append(row)
+    return table

@@ -1,6 +1,6 @@
 import pytest
 
-from calibration import has_definite_outcome, is_hit
+from calibration import build_calibration_table, has_definite_outcome, is_hit
 
 
 def make_prediction(confidence=70, verdict="correct", outcome=None, category="code"):
@@ -43,3 +43,76 @@ def test_is_hit_rejects_pending_and_void():
         is_hit(make_prediction(outcome=None))
     with pytest.raises(ValueError):
         is_hit(make_prediction(outcome="void"))
+
+
+def find_row(table, confidence):
+    """Return the table row for one confidence level."""
+    for row in table:
+        if row["confidence"] == confidence:
+            return row
+    raise AssertionError("no row for confidence " + str(confidence))
+
+
+def test_table_has_one_row_per_level_in_order_even_when_empty():
+    table = build_calibration_table([])
+    levels = []
+    for row in table:
+        levels.append(row["confidence"])
+    assert levels == [50, 60, 70, 85, 95]
+    for row in table:
+        assert row["count"] == 0
+        assert row["hits"] == 0
+        assert row["hit_rate"] is None
+        assert row["enough_data"] is False
+
+
+def test_table_counts_hits_and_hit_rate_per_level():
+    predictions = [
+        make_prediction(confidence=85, verdict="correct", outcome="correct"),
+        make_prediction(confidence=85, verdict="correct", outcome="correct"),
+        make_prediction(confidence=85, verdict="correct", outcome="incorrect"),
+        make_prediction(confidence=85, verdict="incorrect", outcome="correct"),
+        make_prediction(confidence=60, verdict="incorrect", outcome="incorrect"),
+    ]
+    table = build_calibration_table(predictions)
+
+    row_85 = find_row(table, 85)
+    assert row_85["count"] == 4
+    assert row_85["hits"] == 2
+    assert row_85["hit_rate"] == 50
+
+    row_60 = find_row(table, 60)
+    assert row_60["count"] == 1
+    assert row_60["hits"] == 1
+    assert row_60["hit_rate"] == 100
+
+
+def test_table_skips_pending_and_void():
+    predictions = [
+        make_prediction(confidence=70, outcome=None),
+        make_prediction(confidence=70, outcome="void"),
+        make_prediction(confidence=70, verdict="correct", outcome="correct"),
+    ]
+    row_70 = find_row(build_calibration_table(predictions), 70)
+    assert row_70["count"] == 1
+    assert row_70["hits"] == 1
+
+
+def test_hit_rate_is_a_percentage_not_a_fraction():
+    predictions = [
+        make_prediction(confidence=95, verdict="correct", outcome="correct"),
+        make_prediction(confidence=95, verdict="correct", outcome="correct"),
+        make_prediction(confidence=95, verdict="correct", outcome="incorrect"),
+    ]
+    row_95 = find_row(build_calibration_table(predictions), 95)
+    assert row_95["hit_rate"] == pytest.approx(66.67, abs=0.01)
+
+
+def test_enough_data_starts_at_five_predictions():
+    four = []
+    for _ in range(4):
+        four.append(make_prediction(confidence=50, outcome="correct"))
+    assert find_row(build_calibration_table(four), 50)["enough_data"] is False
+
+    five = four + [make_prediction(confidence=50, outcome="incorrect")]
+    assert find_row(build_calibration_table(five), 50)["enough_data"] is True
