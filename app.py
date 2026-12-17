@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 from calibration import CONFIDENCE_LEVELS, VERDICTS, is_hit
-from predictions import CATEGORIES, create_prediction
+from predictions import CATEGORIES, OUTCOMES, create_prediction, set_note, set_outcome
 
 CATEGORY_LABELS = {
     "code": "Code correctness",
@@ -125,6 +125,56 @@ def date_only(timestamp_text):
     return timestamp_text[:10]
 
 
+def resolve(prediction, outcome):
+    """Button callback: record what really happened."""
+    set_outcome(prediction, outcome, utc_now_text())
+
+
+def save_edits(prediction):
+    """Button callback: save the edited note, and the outcome if it changed."""
+    edit_id = prediction["id"]
+    if prediction["outcome"] is not None:
+        new_outcome = st.session_state["edit_outcome_" + edit_id]
+        if new_outcome != prediction["outcome"]:
+            set_outcome(prediction, new_outcome, utc_now_text())
+    set_note(prediction, st.session_state["edit_note_" + edit_id])
+
+
+def show_resolve_buttons(prediction):
+    """Draw one button per possible outcome for a pending prediction."""
+    st.write("What really happened? The claim was:")
+    columns = st.columns(len(OUTCOMES))
+    for number in range(len(OUTCOMES)):
+        outcome = OUTCOMES[number]
+        columns[number].button(
+            OUTCOME_LABELS[outcome],
+            key="resolve_" + outcome + "_" + prediction["id"],
+            on_click=resolve,
+            args=(prediction, outcome),
+        )
+
+
+def show_edit_section(prediction):
+    """Draw the fold-out section for changing the note and the outcome.
+
+    The subject, category, verdict and confidence are locked, so there
+    are no inputs for them here.
+    """
+    edit_id = prediction["id"]
+    with st.expander("Edit note or outcome"):
+        if prediction["outcome"] is not None:
+            st.radio(
+                "Outcome",
+                OUTCOMES,
+                index=OUTCOMES.index(prediction["outcome"]),
+                format_func=OUTCOME_LABELS.get,
+                horizontal=True,
+                key="edit_outcome_" + edit_id,
+            )
+        st.text_input("Note", value=prediction["note"], key="edit_note_" + edit_id)
+        st.button("Save", key="save_" + edit_id, on_click=save_edits, args=(prediction,))
+
+
 def show_prediction_card(prediction):
     """Draw one prediction: the locked fields, then its outcome if it has one."""
     with st.container(border=True):
@@ -149,6 +199,9 @@ def show_prediction_card(prediction):
                      + " (resolved " + date_only(prediction["resolved_at"]) + ")")
         if prediction["note"] != "":
             st.text("Note: " + prediction["note"])
+        if outcome is None:
+            show_resolve_buttons(prediction)
+        show_edit_section(prediction)
 
 
 def show_prediction_lists():
