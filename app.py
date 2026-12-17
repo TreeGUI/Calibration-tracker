@@ -244,24 +244,30 @@ def delete_all_predictions():
 
 
 def show_resolve_buttons(prediction):
-    """Draw the one-click Right / Wrong / ? buttons for an open call."""
+    """Draw the one-click buttons that resolve an open call.
+
+    The buttons say "I was" so they clearly judge the user's own call.
+    A plain "Wrong" was easy to click for "the AI was wrong", which on
+    an Answer call where the user said No records the opposite result.
+    """
+    st.caption("Did your call turn out right?")
     right_column, wrong_column, void_column, menu_column = st.columns(4)
     right_column.button(
-        ":material/check: Right",
+        ":material/check: I was right",
         key="right_" + prediction["id"],
         on_click=resolve_with_result,
         args=(prediction, "right"),
     )
     wrong_column.button(
-        ":material/close: Wrong",
+        ":material/close: I was wrong",
         key="wrong_" + prediction["id"],
         on_click=resolve_with_result,
         args=(prediction, "wrong"),
     )
     void_column.button(
-        "?",
+        "Can't tell",
         key="void_" + prediction["id"],
-        help="Can't tell, and never will: not counted.",
+        help="You'll never know for sure: not counted in your stats.",
         on_click=resolve_with_result,
         args=(prediction, "void"),
     )
