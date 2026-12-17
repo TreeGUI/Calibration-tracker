@@ -15,6 +15,11 @@ COLOR_VOID = "#878787"
 COLOR_UNDER = "#85B7EB"      # underconfident score
 COLOR_TRACK = "#2C2C2C"      # empty part of a bar
 
+# Every confidence label gets the same width, so every bar track has the
+# same length and 95% always looks longer than 85%. 20ch fits the longest
+# label, "Almost certain (95%)": in a monospace font 1ch is one character.
+BAR_LABEL_WIDTH = "20ch"
+
 # %Z adds the zone name (EST, EDT, UTC), so the hour repeated when
 # daylight saving ends still reads clearly: 01:55 EDT, then 01:05 EST.
 SHORT_TIME_FORMAT = "%b %d, %H:%M %Z"
@@ -61,7 +66,8 @@ def confidence_bar_html(confidence, label, color):
         + '<div style="flex:1;height:6px;background:' + COLOR_TRACK + ';border-radius:3px;">'
         + '<div style="width:' + percent + '%;height:6px;background:' + color + ';border-radius:3px;"></div>'
         + "</div>"
-        + '<span style="font-family:monospace;font-size:0.8rem;color:' + color + ';">' + label + "</span>"
+        + '<span style="font-family:monospace;font-size:0.8rem;white-space:nowrap;'
+        + "flex-shrink:0;width:" + BAR_LABEL_WIDTH + ";color:" + color + ';">' + label + "</span>"
         + "</div>"
     )
 
