@@ -1,0 +1,25 @@
+# Look of the app: a dark "scoreboard" theme.
+# Streamlit reads this file automatically, locally and on Community Cloud.
+
+[theme]
+base = "dark"
+backgroundColor = "#0F1B2D"           # deep navy page
+secondaryBackgroundColor = "#042C53"  # inputs, sidebar, info boxes
+textColor = "#E6F1FB"
+primaryColor = "#FAC775"              # amber: main button, selected chips
+borderColor = "#0C447C"
+linkColor = "#85B7EB"
+baseRadius = "0.6rem"
+
+# Badge colors, softened to read well on navy.
+blueColor = "#85B7EB"
+violetColor = "#AFA9EC"
+orangeColor = "#F0997B"
+greenColor = "#5DCAA5"
+redColor = "#F09595"
+yellowColor = "#FAC775"
+
+# Fonts load from Google Fonts in the visitor's browser.
+headingFont = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap"
+metricValueFontSize = "2.25rem"
