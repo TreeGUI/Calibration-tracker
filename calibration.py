@@ -105,14 +105,15 @@ def filter_by_category(predictions, category):
     return matching
 
 
-def overconfidence_points(predictions):
-    """Return average confidence minus actual hit rate, in percentage points.
+def overall_summary(predictions):
+    """Return the headline numbers for a set of predictions, as a dict.
 
-    Positive: the user is overconfident (says 85%, is right 70% -> +15).
-    Negative: the user is underconfident.
-    Zero:     perfectly calibrated on average.
-    Returns None when no prediction has a definite outcome yet.
+        count               predictions with a definite outcome
+        hit_rate            how often the user was right, 0-100
+        average_confidence  how sure the user said they were, 0-100
+        overconfidence      average_confidence minus hit_rate
 
+    The three rates are None when count is 0.
     Computed from the calibration table's rows, so it always counts
     exactly the same predictions as the table does.
     """
@@ -125,8 +126,24 @@ def overconfidence_points(predictions):
         confidence_total = confidence_total + row["confidence"] * row["count"]
 
     if count == 0:
-        return None
-    # Same as (confidence_total / count) - (hits / count * 100), but the
-    # subtraction is done on whole numbers first and divided only once,
-    # so a perfectly calibrated user gets exactly 0, not -0.000000000000007.
-    return (confidence_total - hits * 100) / count
+        return {"count": 0, "hit_rate": None, "average_confidence": None, "overconfidence": None}
+    return {
+        "count": count,
+        "hit_rate": hits * 100 / count,
+        "average_confidence": confidence_total / count,
+        # Same as average_confidence - hit_rate, but the subtraction is
+        # done on whole numbers first and divided only once, so a
+        # perfectly calibrated user gets exactly 0, not -0.000000000000007.
+        "overconfidence": (confidence_total - hits * 100) / count,
+    }
+
+
+def overconfidence_points(predictions):
+    """Return average confidence minus actual hit rate, in percentage points.
+
+    Positive: the user is overconfident (says 85%, is right 70% -> +15).
+    Negative: the user is underconfident.
+    Zero:     perfectly calibrated on average.
+    Returns None when no prediction has a definite outcome yet.
+    """
+    return overall_summary(predictions)["overconfidence"]

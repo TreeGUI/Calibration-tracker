@@ -5,6 +5,7 @@ from calibration import (
     filter_by_category,
     has_definite_outcome,
     is_hit,
+    overall_summary,
     overconfidence_points,
 )
 
@@ -225,3 +226,18 @@ def test_overconfidence_weights_each_level_by_its_count():
     # A plain average of the levels, (85 + 50) / 2 = 67.5, would give +0.83.
     predictions = make_resolved_predictions(85, 2, 2) + make_resolved_predictions(50, 1, 0)
     assert overconfidence_points(predictions) == pytest.approx(6.67, abs=0.01)
+
+
+def test_overall_summary_is_empty_without_definite_outcomes():
+    summary = overall_summary([make_prediction(outcome=None)])
+    assert summary == {"count": 0, "hit_rate": None, "average_confidence": None, "overconfidence": None}
+
+
+def test_overall_summary_gives_count_rates_and_overconfidence():
+    # Two at 85% (both right) + one at 50% (wrong)
+    predictions = make_resolved_predictions(85, 2, 2) + make_resolved_predictions(50, 1, 0)
+    summary = overall_summary(predictions)
+    assert summary["count"] == 3
+    assert summary["hit_rate"] == pytest.approx(66.67, abs=0.01)
+    assert summary["average_confidence"] == pytest.approx(73.33, abs=0.01)
+    assert summary["overconfidence"] == pytest.approx(6.67, abs=0.01)
