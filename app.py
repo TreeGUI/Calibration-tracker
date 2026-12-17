@@ -20,15 +20,15 @@ from predictions import (
 )
 
 CATEGORY_LABELS = {
-    "code": "Code correctness",
-    "fact": "Factual accuracy",
-    "time": "Time estimate",
+    "time": "Time",
+    "prompt": "Prompt",
+    "answer": "Answer",
 }
 
 SUBJECT_EXAMPLES = {
-    "code": "e.g. Claude's regex accepts every valid email address",
-    "fact": "e.g. ChatGPT says Python was first released in 1991",
     "time": "e.g. I'll finish the login page within 2 hours using AI",
+    "prompt": "e.g. This prompt gets a working login form with no follow-up",
+    "answer": "e.g. Claude's regex accepts every valid email address",
 }
 
 VERDICT_LABELS = {

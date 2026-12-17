@@ -97,7 +97,7 @@ def build_calibration_table(predictions):
 
 
 def filter_by_category(predictions, category):
-    """Return only the predictions whose category matches, e.g. "code"."""
+    """Return only the predictions whose category matches, e.g. "answer"."""
     matching = []
     for prediction in predictions:
         if prediction["category"] == category:

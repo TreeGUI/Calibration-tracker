@@ -11,7 +11,11 @@ import uuid
 
 from calibration import CONFIDENCE_LEVELS, VERDICTS
 
-CATEGORIES = ["code", "fact", "time"]
+# The three moments in a coding task where a person using AI makes a judgment:
+# time   - before starting: will I finish in time?
+# prompt - before sending a prompt: will it work on the first try?
+# answer - after the AI answers: is it right?
+CATEGORIES = ["time", "prompt", "answer"]
 
 # The values an outcome can be set to. A new prediction starts at None (pending).
 OUTCOMES = ["correct", "incorrect", "void"]

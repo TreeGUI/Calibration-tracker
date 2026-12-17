@@ -9,7 +9,7 @@ from calibration import (
 )
 
 
-def make_prediction(confidence=70, verdict="correct", outcome=None, category="code"):
+def make_prediction(confidence=70, verdict="correct", outcome=None, category="answer"):
     """Build a full prediction dict; tests only pass the fields they care about."""
     return {
         "id": "test-id",
@@ -125,15 +125,15 @@ def test_enough_data_starts_at_five_predictions():
 
 
 def test_filter_by_category_keeps_only_matching():
-    code_one = make_prediction(category="code")
-    fact_one = make_prediction(category="fact")
-    code_two = make_prediction(category="code")
-    result = filter_by_category([code_one, fact_one, code_two], "code")
-    assert result == [code_one, code_two]
+    answer_one = make_prediction(category="answer")
+    prompt_one = make_prediction(category="prompt")
+    answer_two = make_prediction(category="answer")
+    result = filter_by_category([answer_one, prompt_one, answer_two], "answer")
+    assert result == [answer_one, answer_two]
 
 
 def test_filter_by_category_returns_empty_list_when_nothing_matches():
-    assert filter_by_category([make_prediction(category="code")], "time") == []
+    assert filter_by_category([make_prediction(category="answer")], "time") == []
 
 
 def test_overconfidence_is_none_without_definite_outcomes():

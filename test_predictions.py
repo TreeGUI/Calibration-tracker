@@ -6,9 +6,9 @@ TIME = "2026-12-17T10:00:00+00:00"
 
 
 def test_create_prediction_fills_every_field():
-    prediction = create_prediction("  AI says the regex works  ", "code", "correct", 85, " my note ", TIME)
+    prediction = create_prediction("  AI says the regex works  ", "answer", "correct", 85, " my note ", TIME)
     assert prediction["subject"] == "AI says the regex works"
-    assert prediction["category"] == "code"
+    assert prediction["category"] == "answer"
     assert prediction["verdict"] == "correct"
     assert prediction["confidence"] == 85
     assert prediction["created_at"] == TIME
@@ -19,39 +19,39 @@ def test_create_prediction_fills_every_field():
 
 
 def test_create_prediction_gives_each_prediction_a_different_id():
-    first = create_prediction("a", "code", "correct", 50, "", TIME)
-    second = create_prediction("a", "code", "correct", 50, "", TIME)
+    first = create_prediction("a", "answer", "correct", 50, "", TIME)
+    second = create_prediction("a", "answer", "correct", 50, "", TIME)
     assert first["id"] != second["id"]
 
 
 def test_create_prediction_rejects_empty_subject():
     with pytest.raises(ValueError):
-        create_prediction("   ", "code", "correct", 50, "", TIME)
+        create_prediction("   ", "answer", "correct", 50, "", TIME)
 
 
 def test_create_prediction_rejects_values_outside_the_allowed_lists():
     with pytest.raises(ValueError):
         create_prediction("a", "music", "correct", 50, "", TIME)
     with pytest.raises(ValueError):
-        create_prediction("a", "code", None, 50, "", TIME)
+        create_prediction("a", "answer", None, 50, "", TIME)
     with pytest.raises(ValueError):
-        create_prediction("a", "code", "correct", 75, "", TIME)
+        create_prediction("a", "answer", "correct", 75, "", TIME)
     with pytest.raises(ValueError):
-        create_prediction("a", "code", "correct", "85", "", TIME)
+        create_prediction("a", "answer", "correct", "85", "", TIME)
 
 
 LATER = "2026-12-18T09:30:00+00:00"
 
 
 def test_set_outcome_records_result_and_time():
-    prediction = create_prediction("a", "fact", "incorrect", 70, "", TIME)
+    prediction = create_prediction("a", "prompt", "incorrect", 70, "", TIME)
     set_outcome(prediction, "incorrect", LATER)
     assert prediction["outcome"] == "incorrect"
     assert prediction["resolved_at"] == LATER
 
 
 def test_set_outcome_can_correct_an_earlier_outcome():
-    prediction = create_prediction("a", "fact", "incorrect", 70, "", TIME)
+    prediction = create_prediction("a", "prompt", "incorrect", 70, "", TIME)
     set_outcome(prediction, "correct", TIME)
     set_outcome(prediction, "void", LATER)
     assert prediction["outcome"] == "void"
@@ -59,7 +59,7 @@ def test_set_outcome_can_correct_an_earlier_outcome():
 
 
 def test_set_outcome_rejects_unknown_outcome_and_pending():
-    prediction = create_prediction("a", "fact", "incorrect", 70, "", TIME)
+    prediction = create_prediction("a", "prompt", "incorrect", 70, "", TIME)
     with pytest.raises(ValueError):
         set_outcome(prediction, "maybe", LATER)
     with pytest.raises(ValueError):
@@ -79,12 +79,12 @@ def test_set_outcome_and_set_note_leave_locked_fields_alone():
 
 
 def test_remove_prediction_drops_only_the_matching_id():
-    first = create_prediction("first", "code", "correct", 50, "", TIME)
-    second = create_prediction("second", "code", "correct", 50, "", TIME)
+    first = create_prediction("first", "answer", "correct", 50, "", TIME)
+    second = create_prediction("second", "answer", "correct", 50, "", TIME)
     remaining = remove_prediction([first, second], first["id"])
     assert remaining == [second]
 
 
 def test_remove_prediction_with_unknown_id_keeps_everything():
-    first = create_prediction("first", "code", "correct", 50, "", TIME)
+    first = create_prediction("first", "answer", "correct", 50, "", TIME)
     assert remove_prediction([first], "no-such-id") == [first]
