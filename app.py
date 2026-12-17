@@ -13,9 +13,8 @@ from calibration import (
     CONFIDENCE_LEVELS,
     MIN_PREDICTIONS_PER_LEVEL,
     VERDICTS,
-    build_calibration_table,
     is_hit,
-    overconfidence_points,
+    overall_summary,
 )
 from display import (
     COLOR_ACCENT,
@@ -367,35 +366,40 @@ def show_prediction_lists():
         show_prediction_card(prediction)
 
 
-def show_summary():
-    """Draw one row of headline numbers at the top of the page."""
+def percent_text(value):
+    """Turn 66.666 into "67%"."""
+    return str(round(value)) + "%"
+
+
+def show_header():
+    """Draw the title on the left and the scoreboard numbers on the right."""
     predictions = st.session_state["predictions"]
-    pending_count = 0
-    for prediction in predictions:
-        if prediction["outcome"] is None:
-            pending_count = pending_count + 1
+    summary = overall_summary(predictions)
 
-    # Count from the calibration table, so the "enough data" check uses
-    # exactly the predictions the score is calculated from.
-    scored_count = 0
-    for row in build_calibration_table(predictions):
-        scored_count = scored_count + row["count"]
+    title_column, numbers_column = st.columns([2, 3], vertical_alignment="bottom")
+    title_column.title("Calibration Tracker")
+    title_column.caption("Are you as right as you feel?")
 
-    if scored_count < MIN_PREDICTIONS_PER_LEVEL:
-        score_text = "—"
+    # Rates from only a few results would mislead, so wait for enough.
+    enough_data = summary["count"] >= MIN_PREDICTIONS_PER_LEVEL
+    if enough_data:
+        hit_rate_text = percent_text(summary["hit_rate"])
+        confidence_text = percent_text(summary["average_confidence"])
+        score_text = format_points(summary["overconfidence"])
     else:
-        score_text = format_points(overconfidence_points(predictions))
+        hit_rate_text = "—"
+        confidence_text = "—"
+        score_text = "—"
+    waiting_note = "Shows after " + str(MIN_PREDICTIONS_PER_LEVEL) + " calls are resolved as right or wrong."
 
-    total_column, pending_column, resolved_column, score_column = st.columns(4)
-    total_column.metric("Predictions", len(predictions))
-    pending_column.metric("Waiting", pending_count)
-    resolved_column.metric("Resolved", len(predictions) - pending_count)
+    calls_column, hit_column, confidence_column, score_column = numbers_column.columns(4)
+    calls_column.metric("Calls", len(predictions))
+    hit_column.metric("Hit rate", hit_rate_text, help="How often you were right. " + waiting_note)
+    confidence_column.metric("Avg confidence", confidence_text, help="How sure you said you were. " + waiting_note)
     score_column.metric(
-        "Overconfidence",
+        "Overconfident",
         score_text,
-        help="Average confidence minus how often you were right. "
-        + "Above 0: you are more sure than you should be. "
-        + "Shows after " + str(MIN_PREDICTIONS_PER_LEVEL) + " predictions resolved as correct or incorrect.",
+        help="Avg confidence minus hit rate. Above 0: you are more sure than you should be. " + waiting_note,
     )
 
 
@@ -427,9 +431,7 @@ if "predictions" not in st.session_state:
     st.session_state["predictions"] = []
 
 add_custom_styles()
-st.title("Calibration Tracker")
-st.caption("Are you as right as you feel?")
 show_sidebar()
-show_summary()
+show_header()
 show_add_form()
 show_prediction_lists()
