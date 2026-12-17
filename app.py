@@ -409,9 +409,22 @@ def show_sidebar():
         )
 
 
+def add_custom_styles():
+    """Fix one thing the theme file cannot set: text color on the amber button.
+
+    Streamlit draws white text on the primary button, which is hard to
+    read on amber, so this one CSS rule makes it dark navy instead.
+    """
+    st.markdown(
+        '<style>[data-testid="stBaseButton-primary"] p { color: #0F1B2D; }</style>',
+        unsafe_allow_html=True,
+    )
+
+
 if "predictions" not in st.session_state:
     st.session_state["predictions"] = []
 
+add_custom_styles()
 st.title("Calibration Tracker")
 st.caption("Are you as right as you feel?")
 show_sidebar()
