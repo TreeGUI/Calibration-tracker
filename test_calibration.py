@@ -215,3 +215,13 @@ def test_whole_number_hit_rate_has_no_rounding_noise():
     # 11 out of 20 used to come out as 55.00000000000001
     row_70 = find_row(build_calibration_table(make_resolved_predictions(70, 20, 11)), 70)
     assert row_70["hit_rate"] == 55
+
+
+def test_overconfidence_weights_each_level_by_its_count():
+    # Review finding: guards against switching to a plain average of levels.
+    # Two at 85% (both right) + one at 50% (wrong):
+    # weighted average confidence = (85 + 85 + 50) / 3 = 73.33
+    # hit rate = 2 / 3 = 66.67  ->  +6.67
+    # A plain average of the levels, (85 + 50) / 2 = 67.5, would give +0.83.
+    predictions = make_resolved_predictions(85, 2, 2) + make_resolved_predictions(50, 1, 0)
+    assert overconfidence_points(predictions) == pytest.approx(6.67, abs=0.01)
