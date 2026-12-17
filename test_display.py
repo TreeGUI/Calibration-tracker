@@ -1,4 +1,4 @@
-from display import format_local_time, format_points
+from display import confidence_bar_html, format_local_time, format_points
 
 # 02:05 UTC on Dec 17 is still the evening of Dec 16 in New York.
 STORED = "2026-12-17T02:05:00+00:00"
@@ -30,3 +30,10 @@ def test_format_points_never_shows_minus_zero():
     # Review finding: -0.0495 used to display as "-0.0 pts".
     assert format_points(-0.0495) == "+0.0 pts"
     assert format_points(0) == "+0.0 pts"
+
+
+def test_confidence_bar_fills_to_the_confidence_and_shows_the_label():
+    html = confidence_bar_html(85, "Very likely (85%)", "#FAC775")
+    assert "width:85%" in html
+    assert "Very likely (85%)" in html
+    assert "#FAC775" in html

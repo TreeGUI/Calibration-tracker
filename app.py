@@ -17,7 +17,7 @@ from calibration import (
     is_hit,
     overconfidence_points,
 )
-from display import format_local_time, format_points
+from display import confidence_bar_html, format_local_time, format_points
 from predictions import (
     CATEGORIES,
     OUTCOMES,
@@ -278,6 +278,25 @@ def badge(text, color):
     return ":" + color + "-badge[" + text + "]"
 
 
+# Bar color follows the result: amber while waiting, then teal / red / gray.
+BAR_COLOR_WAITING = "#FAC775"
+BAR_COLOR_RIGHT = "#5DCAA5"
+BAR_COLOR_WRONG = "#F09595"
+BAR_COLOR_VOID = "#878787"
+
+
+def bar_color(prediction):
+    """Pick the confidence bar color for this prediction's result."""
+    outcome = prediction["outcome"]
+    if outcome is None:
+        return BAR_COLOR_WAITING
+    if outcome == "void":
+        return BAR_COLOR_VOID
+    if is_hit(prediction):
+        return BAR_COLOR_RIGHT
+    return BAR_COLOR_WRONG
+
+
 def outcome_badge(prediction):
     """Return the badge that sums up the result: waiting, right, wrong or void."""
     outcome = prediction["outcome"]
@@ -300,8 +319,15 @@ def show_prediction_card(prediction):
         st.markdown(
             badge(CATEGORY_LABELS[category], CATEGORY_COLORS[category])
             + " " + badge("You said: " + VERDICT_LABELS[prediction["verdict"]], "gray")
-            + " " + badge(CONFIDENCE_LABELS[prediction["confidence"]], "gray")
             + " " + outcome_badge(prediction)
+        )
+        st.markdown(
+            confidence_bar_html(
+                prediction["confidence"],
+                CONFIDENCE_LABELS[prediction["confidence"]],
+                bar_color(prediction),
+            ),
+            unsafe_allow_html=True,
         )
         times = "Added " + local_time(prediction["created_at"])
         outcome = prediction["outcome"]
@@ -387,7 +413,7 @@ if "predictions" not in st.session_state:
     st.session_state["predictions"] = []
 
 st.title("Calibration Tracker")
-st.caption("When you say you're 85% sure about an AI's output, are you right 85% of the time?")
+st.caption("Are you as right as you feel?")
 show_sidebar()
 show_summary()
 show_add_form()

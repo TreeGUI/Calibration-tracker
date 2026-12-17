@@ -37,3 +37,21 @@ def format_points(points):
     if rounded == 0:
         rounded = 0.0
     return f"{rounded:+.1f} pts"
+
+
+def confidence_bar_html(confidence, label, color):
+    """Return HTML for a thin bar filled to the confidence, with its label.
+
+    Only numbers and the app's own labels and colors go into this HTML,
+    never text a user typed, so it is safe to render as HTML.
+    int() makes sure the width is a plain whole number.
+    """
+    percent = str(int(confidence))
+    return (
+        '<div style="display:flex;align-items:center;gap:0.6rem;margin:0.2rem 0 0.4rem;">'
+        + '<div style="flex:1;height:6px;background:#0C447C;border-radius:3px;">'
+        + '<div style="width:' + percent + '%;height:6px;background:' + color + ';border-radius:3px;"></div>'
+        + "</div>"
+        + '<span style="font-family:monospace;font-size:0.8rem;color:' + color + ';">' + label + "</span>"
+        + "</div>"
+    )
