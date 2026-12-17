@@ -170,3 +170,17 @@ def test_overconfidence_ignores_pending_and_void():
     ]
     # Only the 60% prediction counts, and it was right -> 60 - 100 = -40
     assert overconfidence_points(predictions) == pytest.approx(-40)
+
+
+def test_overconfidence_uses_the_same_predictions_as_the_table():
+    # Review finding #1: a confidence outside the five levels used to be
+    # skipped by the table but counted by the overconfidence score.
+    predictions = [
+        make_prediction(confidence=85, verdict="correct", outcome="correct"),
+        make_prediction(confidence=75, verdict="correct", outcome="incorrect"),
+    ]
+    row_85 = find_row(build_calibration_table(predictions), 85)
+    assert row_85["count"] == 1
+    assert row_85["hit_rate"] == 100
+    # Only the 85% prediction counts in both: 85 - 100 = -15
+    assert overconfidence_points(predictions) == pytest.approx(-15)

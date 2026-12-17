@@ -98,17 +98,17 @@ def overconfidence_points(predictions):
     Negative: the user is underconfident.
     Zero:     perfectly calibrated on average.
     Returns None when no prediction has a definite outcome yet.
+
+    Computed from the calibration table's rows, so it always counts
+    exactly the same predictions as the table does.
     """
     count = 0
     hits = 0
     confidence_total = 0
-    for prediction in predictions:
-        if not has_definite_outcome(prediction):
-            continue
-        count = count + 1
-        confidence_total = confidence_total + prediction["confidence"]
-        if is_hit(prediction):
-            hits = hits + 1
+    for row in build_calibration_table(predictions):
+        count = count + row["count"]
+        hits = hits + row["hits"]
+        confidence_total = confidence_total + row["confidence"] * row["count"]
 
     if count == 0:
         return None
