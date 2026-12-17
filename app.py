@@ -133,6 +133,15 @@ def add_prediction_from_form():
     st.session_state["new_note"] = ""
 
 
+def clear_confidence():
+    """Stance callback: a confidence belongs to one stance, so clear it.
+
+    Without this, switching from Yes at 95% to No kept 95% selected,
+    and the user could save a confidence they never chose for No.
+    """
+    st.session_state["new_confidence"] = None
+
+
 def show_category_guide(category):
     """Explain the chosen category: what it asks, when to log it, how to check it."""
     guide = CATEGORY_GUIDES[category]
@@ -165,6 +174,7 @@ def show_add_form():
         "Do you think it's true?",
         VERDICTS,
         format_func=VERDICT_LABELS.get,
+        on_change=clear_confidence,
         key="new_verdict",
     )
     st.pills(
