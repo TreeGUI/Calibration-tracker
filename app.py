@@ -28,10 +28,12 @@ from display import (
 )
 from predictions import (
     CATEGORIES,
-    OUTCOMES,
+    RESULTS,
     create_prediction,
+    outcome_from_result,
     remove_prediction,
     reopen_prediction,
+    result_of,
     set_note,
     set_outcome,
 )
@@ -77,8 +79,8 @@ CATEGORY_GUIDES = {
 }
 
 VERDICT_LABELS = {
-    "correct": "Correct",
-    "incorrect": "Incorrect",
+    "correct": "Yes",
+    "incorrect": "No",
 }
 
 CONFIDENCE_LABELS = {
@@ -89,10 +91,10 @@ CONFIDENCE_LABELS = {
     95: "Almost certain (95%)",
 }
 
-OUTCOME_LABELS = {
-    "correct": "Correct",
-    "incorrect": "Incorrect",
-    "void": "Void (can't tell)",
+RESULT_LABELS = {
+    "right": "Right",
+    "wrong": "Wrong",
+    "void": "Can't tell",
 }
 
 
@@ -111,7 +113,7 @@ def add_prediction_from_form():
         st.session_state["add_error"] = "Write what you are judging first."
         return
     if verdict is None:
-        st.session_state["add_error"] = "Pick Correct or Incorrect first."
+        st.session_state["add_error"] = "Pick Yes or No first."
         return
     if confidence is None:
         st.session_state["add_error"] = "Pick how sure you are."
@@ -145,7 +147,7 @@ def show_category_guide(category):
 
 def show_add_form():
     """Draw the form for a new prediction: stance first, then confidence."""
-    st.header("New prediction")
+    st.subheader("1 · Make a call")
     category = st.segmented_control(
         "Category",
         CATEGORIES,
@@ -161,7 +163,7 @@ def show_add_form():
         key="new_subject",
     )
     verdict = st.segmented_control(
-        "Is this claim correct?",
+        "Do you think it's true?",
         VERDICTS,
         format_func=VERDICT_LABELS.get,
         key="new_verdict",
@@ -175,7 +177,7 @@ def show_add_form():
         key="new_confidence",
     )
     st.text_input("Note (optional)", key="new_note")
-    st.button("Add prediction", type="primary", on_click=add_prediction_from_form)
+    st.button("Log call", type="primary", on_click=add_prediction_from_form)
     # pop reads the message and removes it, so it shows once, right after
     # the click, and is gone as soon as the user changes anything.
     error_message = st.session_state.pop("add_error", "")
@@ -188,8 +190,9 @@ def local_time(timestamp_text):
     return format_local_time(timestamp_text, st.context.timezone)
 
 
-def resolve(prediction, outcome):
-    """Button callback: record what really happened."""
+def resolve_with_result(prediction, result):
+    """Button callback: the user says whether they were right."""
+    outcome = outcome_from_result(prediction["verdict"], result)
     set_outcome(prediction, outcome, utc_now_text())
 
 
@@ -199,12 +202,13 @@ def reopen(prediction):
 
 
 def save_edits(prediction):
-    """Button callback: save the edited note, and the outcome if it changed."""
+    """Button callback: save the edited note, and the result if it changed."""
     edit_id = prediction["id"]
     if prediction["outcome"] is not None:
-        new_outcome = st.session_state["edit_outcome_" + edit_id]
-        if new_outcome != prediction["outcome"]:
-            set_outcome(prediction, new_outcome, utc_now_text())
+        new_result = st.session_state["edit_result_" + edit_id]
+        if new_result != result_of(prediction):
+            outcome = outcome_from_result(prediction["verdict"], new_result)
+            set_outcome(prediction, outcome, utc_now_text())
     set_note(prediction, st.session_state["edit_note_" + edit_id])
 
 
@@ -231,49 +235,61 @@ def delete_all_predictions():
 
 
 def show_resolve_buttons(prediction):
-    """Draw one button per possible outcome for a pending prediction."""
-    st.write("What really happened? The claim was:")
-    columns = st.columns(len(OUTCOMES))
-    for number in range(len(OUTCOMES)):
-        outcome = OUTCOMES[number]
-        columns[number].button(
-            OUTCOME_LABELS[outcome],
-            key="resolve_" + outcome + "_" + prediction["id"],
-            on_click=resolve,
-            args=(prediction, outcome),
-        )
+    """Draw the one-click Right / Wrong / ? buttons for an open call."""
+    right_column, wrong_column, void_column, menu_column = st.columns(4)
+    right_column.button(
+        ":material/check: Right",
+        key="right_" + prediction["id"],
+        on_click=resolve_with_result,
+        args=(prediction, "right"),
+    )
+    wrong_column.button(
+        ":material/close: Wrong",
+        key="wrong_" + prediction["id"],
+        on_click=resolve_with_result,
+        args=(prediction, "wrong"),
+    )
+    void_column.button(
+        "?",
+        key="void_" + prediction["id"],
+        help="Can't tell, and never will: not counted.",
+        on_click=resolve_with_result,
+        args=(prediction, "void"),
+    )
+    with menu_column:
+        show_edit_menu(prediction)
 
 
-def show_edit_section(prediction):
-    """Draw the fold-out section for changing the note and the outcome.
+def show_edit_menu(prediction):
+    """Draw a small pop-up menu for the note, the result and deleting.
 
     The subject, category, verdict and confidence are locked, so there
     are no inputs for them here.
     """
     edit_id = prediction["id"]
-    with st.expander("Edit note or outcome"):
+    with st.popover(":material/more_horiz:"):
         if prediction["outcome"] is not None:
-            st.radio(
-                "Outcome",
-                OUTCOMES,
-                index=OUTCOMES.index(prediction["outcome"]),
-                format_func=OUTCOME_LABELS.get,
-                horizontal=True,
-                key="edit_outcome_" + edit_id,
+            st.segmented_control(
+                "Were you right?",
+                RESULTS,
+                default=result_of(prediction),
+                required=True,
+                format_func=RESULT_LABELS.get,
+                key="edit_result_" + edit_id,
             )
         st.text_input("Note", value=prediction["note"], key="edit_note_" + edit_id)
         st.button("Save", key="save_" + edit_id, on_click=save_edits, args=(prediction,))
         if prediction["outcome"] is not None:
             st.button(
-                "Back to pending",
+                "Back to open calls",
                 key="reopen_" + edit_id,
-                help="Resolved it by mistake? This puts it back in the waiting list.",
+                help="Resolved it by mistake? This puts it back in the open list.",
                 on_click=reopen,
                 args=(prediction,),
             )
 
         if st.session_state.get("confirm_delete_id") == edit_id:
-            st.warning("Delete this prediction for good?")
+            st.warning("Delete this call for good?")
             left, right = st.columns(2)
             left.button("Yes, delete", key="delete_yes_" + edit_id, on_click=delete_prediction, args=(edit_id,))
             right.button("Cancel", key="delete_no_" + edit_id, on_click=cancel_delete)
@@ -302,7 +318,7 @@ def outcome_badge(prediction):
     """Return the badge that sums up the result: waiting, right, wrong or void."""
     outcome = prediction["outcome"]
     if outcome is None:
-        return badge(":material/hourglass_empty: Waiting", "yellow")
+        return badge(":material/hourglass_empty: Waiting", "gray")
     if outcome == "void":
         return badge("Void · not counted", "gray")
     if is_hit(prediction):
@@ -311,7 +327,7 @@ def outcome_badge(prediction):
 
 
 def show_prediction_card(prediction):
-    """Draw one prediction: the claim, colored labels, times, then controls."""
+    """Draw one call: the claim, colored labels, confidence bar, times, controls."""
     with st.container(border=True):
         # st.text, not st.markdown: user text like a regex full of * and _
         # must show exactly as typed, not be read as formatting.
@@ -330,39 +346,45 @@ def show_prediction_card(prediction):
             ),
             unsafe_allow_html=True,
         )
-        times = "Added " + local_time(prediction["created_at"])
-        outcome = prediction["outcome"]
-        if outcome is not None:
+        times = "Logged " + local_time(prediction["created_at"])
+        if prediction["outcome"] is not None:
             times = times + " · Resolved " + local_time(prediction["resolved_at"])
-            times = times + " as " + OUTCOME_LABELS[outcome]
         st.caption(times)
         if prediction["note"] != "":
             st.text("Note: " + prediction["note"])
-        if outcome is None:
+        if prediction["outcome"] is None:
             show_resolve_buttons(prediction)
-        show_edit_section(prediction)
+        else:
+            show_edit_menu(prediction)
 
 
-def show_prediction_lists():
-    """Draw pending predictions, then resolved ones, newest first in each."""
-    pending = []
-    resolved = []
+def split_open_and_resolved():
+    """Return (open calls, resolved calls), newest first in each."""
+    open_calls = []
+    resolved_calls = []
     for prediction in reversed(st.session_state["predictions"]):
         if prediction["outcome"] is None:
-            pending.append(prediction)
+            open_calls.append(prediction)
         else:
-            resolved.append(prediction)
+            resolved_calls.append(prediction)
+    return open_calls, resolved_calls
 
-    st.header("Waiting for a result (" + str(len(pending)) + ")")
-    if len(pending) == 0:
-        st.write("Nothing pending.")
-    for prediction in pending:
+
+def show_open_calls(open_calls):
+    """Draw the calls still waiting for a result."""
+    st.subheader("2 · Open calls (" + str(len(open_calls)) + ")")
+    if len(open_calls) == 0:
+        st.caption("No open calls. Log one, then come back when you know the result.")
+    for prediction in open_calls:
         show_prediction_card(prediction)
 
-    st.header("Resolved (" + str(len(resolved)) + ")")
-    if len(resolved) == 0:
-        st.write("Nothing resolved yet.")
-    for prediction in resolved:
+
+def show_resolved_calls(resolved_calls):
+    """Draw the calls that already have a result."""
+    st.header("Resolved (" + str(len(resolved_calls)) + ")")
+    if len(resolved_calls) == 0:
+        st.caption("Nothing resolved yet.")
+    for prediction in resolved_calls:
         show_prediction_card(prediction)
 
 
@@ -433,5 +455,10 @@ if "predictions" not in st.session_state:
 add_custom_styles()
 show_sidebar()
 show_header()
-show_add_form()
-show_prediction_lists()
+open_calls, resolved_calls = split_open_and_resolved()
+compose_column, open_calls_column = st.columns([1, 1.2], gap="large")
+with compose_column:
+    show_add_form()
+with open_calls_column:
+    show_open_calls(open_calls)
+show_resolved_calls(resolved_calls)
