@@ -17,7 +17,16 @@ from calibration import (
     is_hit,
     overconfidence_points,
 )
-from display import confidence_bar_html, format_local_time, format_points
+from display import (
+    COLOR_ACCENT,
+    COLOR_ON_ACCENT,
+    COLOR_RIGHT,
+    COLOR_VOID,
+    COLOR_WRONG,
+    confidence_bar_html,
+    format_local_time,
+    format_points,
+)
 from predictions import (
     CATEGORIES,
     OUTCOMES,
@@ -278,23 +287,16 @@ def badge(text, color):
     return ":" + color + "-badge[" + text + "]"
 
 
-# Bar color follows the result: amber while waiting, then teal / red / gray.
-BAR_COLOR_WAITING = "#FAC775"
-BAR_COLOR_RIGHT = "#5DCAA5"
-BAR_COLOR_WRONG = "#F09595"
-BAR_COLOR_VOID = "#878787"
-
-
 def bar_color(prediction):
-    """Pick the confidence bar color for this prediction's result."""
+    """Pick the bar color: lime while waiting, then green / red / gray."""
     outcome = prediction["outcome"]
     if outcome is None:
-        return BAR_COLOR_WAITING
+        return COLOR_ACCENT
     if outcome == "void":
-        return BAR_COLOR_VOID
+        return COLOR_VOID
     if is_hit(prediction):
-        return BAR_COLOR_RIGHT
-    return BAR_COLOR_WRONG
+        return COLOR_RIGHT
+    return COLOR_WRONG
 
 
 def outcome_badge(prediction):
@@ -410,13 +412,13 @@ def show_sidebar():
 
 
 def add_custom_styles():
-    """Fix one thing the theme file cannot set: text color on the amber button.
+    """Fix one thing the theme file cannot set: text color on the lime button.
 
     Streamlit draws white text on the primary button, which is hard to
-    read on amber, so this one CSS rule makes it dark navy instead.
+    read on lime, so this one CSS rule makes it dark green instead.
     """
     st.markdown(
-        '<style>[data-testid="stBaseButton-primary"] p { color: #0F1B2D; }</style>',
+        '<style>[data-testid="stBaseButton-primary"] p { color: ' + COLOR_ON_ACCENT + "; }</style>",
         unsafe_allow_html=True,
     )
 

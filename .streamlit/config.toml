@@ -1,21 +1,23 @@
-# Look of the app: a dark "scoreboard" theme.
+# Look of the app: a dark "graphite and lime" theme.
 # Streamlit reads this file automatically, locally and on Community Cloud.
+# The same hex values are repeated in display.py (COLOR_...) for the
+# few things drawn with HTML; change both together.
 
 [theme]
 base = "dark"
-backgroundColor = "#0F1B2D"           # deep navy page
-secondaryBackgroundColor = "#042C53"  # inputs, sidebar, info boxes
-textColor = "#E6F1FB"
-primaryColor = "#FAC775"              # amber: main button, selected chips
-borderColor = "#0C447C"
-linkColor = "#85B7EB"
+backgroundColor = "#121417"           # graphite page
+secondaryBackgroundColor = "#1E2126"  # inputs, sidebar, info boxes
+textColor = "#EFEFEF"
+primaryColor = "#C0DD97"              # lime: main button, selected chips
+borderColor = "#2C2C2C"
+linkColor = "#C0DD97"
 baseRadius = "0.6rem"
 
-# Badge colors, softened to read well on navy.
+# Badge colors, softened to read well on graphite.
 blueColor = "#85B7EB"
 violetColor = "#AFA9EC"
 orangeColor = "#F0997B"
-greenColor = "#5DCAA5"
+greenColor = "#97C459"
 redColor = "#F09595"
 yellowColor = "#FAC775"
 

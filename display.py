@@ -6,6 +6,14 @@ Pure Python: no Streamlit here, so it can be tested on its own.
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+# Colors for the parts drawn with HTML. They match .streamlit/config.toml.
+COLOR_ACCENT = "#C0DD97"     # lime: waiting bar, main button
+COLOR_ON_ACCENT = "#173404"  # dark green text on lime
+COLOR_RIGHT = "#97C459"
+COLOR_WRONG = "#F09595"
+COLOR_VOID = "#878787"
+COLOR_TRACK = "#2C2C2C"      # empty part of a bar
+
 # %Z adds the zone name (EST, EDT, UTC), so the hour repeated when
 # daylight saving ends still reads clearly: 01:55 EDT, then 01:05 EST.
 SHORT_TIME_FORMAT = "%b %d, %H:%M %Z"
@@ -49,7 +57,7 @@ def confidence_bar_html(confidence, label, color):
     percent = str(int(confidence))
     return (
         '<div style="display:flex;align-items:center;gap:0.6rem;margin:0.2rem 0 0.4rem;">'
-        + '<div style="flex:1;height:6px;background:#0C447C;border-radius:3px;">'
+        + '<div style="flex:1;height:6px;background:' + COLOR_TRACK + ';border-radius:3px;">'
         + '<div style="width:' + percent + '%;height:6px;background:' + color + ';border-radius:3px;"></div>'
         + "</div>"
         + '<span style="font-family:monospace;font-size:0.8rem;color:' + color + ';">' + label + "</span>"
